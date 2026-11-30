@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Interactive Image Slider</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: #233f54;
+    overflow: hidden;
+    font-family: 'Anton', Impact, Arial, sans-serif;
+    font-style: normal;
+    cursor: none;
+}
+
+/* Custom Cursor: Inner Dot + Outer Blue Circle */
+.custom-cursor {
+    position: fixed;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+}
+
+.cursor-dot {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 10000;
+    transition: transform 0.18s ease, background 0.2s ease;
+    will-change: transform;
+}
+
+.cursor-ring {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 2px solid #4da6ff;
+    background: rgba(77, 166, 255, 0.08);
+    box-shadow:
+        0 0 14px rgba(77, 166, 255, 0.45),
+        inset 0 0 10px rgba(77, 166, 255, 0.2);
+    transform: translate(-50%, -50%) scale(1);
+    pointer-events: none;
+    z-index: 9999;
+    transition: width 0.22s ease, height 0.22s ease, border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease;
+    will-change: transform;
+}
+
+.custom-cursor.is-hovering .cursor-ring {
+    width: 48px;
+    height: 48px;
+    border-color: #7cc0ff;
+    background: rgba(77, 166, 255, 0.16);
+    box-shadow:
+        0 0 22px rgba(77, 166, 255, 0.75),
+        inset 0 0 14px rgba(77, 166, 255, 0.35);
+}
+
+.custom-cursor.is-hovering .cursor-dot {
+    transform: translate(-50%, -50%) scale(1.25);
+    background: #ffffff;
+}
+
+@media (hover: none) and (pointer: coarse) {
+    body {
+        cursor: auto;
+    }
+    .custom-cursor {
+        display: none;
+    }
+}
+
+.slider-section {
+    width: 100%;
+    height: 100vh;
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+}
+
+/* Image Gallery */
+.gallery {
+    width: min(820px, 78vw);
+    height: 100%;
+    display: flex;
+    gap: 18px;
+    position: relative;
+    z-index: 2;
+}
+
+.column {
+    width: 50%;
+    height: 100%;
+    overflow: visible;
+}
+
+.image-track {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    will-change: transform;
+}
+
+/* Tall Editorial Image Cards */
+.image-card {
+    position: relative;
+    width: 100%;
+    flex-shrink: 0;
+    overflow: hidden;
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.25);
+}
+
+.float-wrapper {
+    width: 100%;
+    height: 100%;
+    will-change: transform;
+    animation: cardFloat 5.5s ease-in-out infinite;
+}
+
+.image-card:nth-child(even) .float-wrapper {
+    animation-duration: 6.8s;
+    animation-delay: -1.8s;
+}
+
+.image-card:nth-child(3n) .float-wrapper {
+    animation-delay: -3.2s;
+}
+
+@keyframes cardFloat {
+    0%, 100% {
+        transform: translateY(0px) scale(1.02);
+    }
+    50% {
+        transform: translateY(-9px) scale(1.035);
+    }
+}
+
+.image-card img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.image-card.behind-text {
+    z-index: 1;
+}
+
+.image-card.above-text {
+    z-index: 4;
+}
+
+/* Moving Text Layer */
+.text-marquee {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    z-index: 3;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+}
+
+.text-track {
+    display: flex;
+    align-items: center;
+    gap: 38vw;
+    white-space: nowrap;
+    width: max-content;
+    will-change: transform;
+}
+
+/* Non-italic upright heavy condensed text */
+.text-track span {
+    color: #ffffff;
+    font-family: 'Anton', Impact, 'Arial Narrow', sans-serif;
+    font-style: normal;
+    font-weight: 400;
+    font-size: clamp(95px, 13vw, 185px);
+    line-height: 0.92;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    display: inline-block;
+    transform-origin: center center;
+    will-change: transform;
+    text-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+}
+
+/* Mobile Adjustments */
+@media (max-width: 768px) {
+    .gallery {
+        width: 86vw;
+        gap: 12px;
+    }
+
+    .image-track {
+        gap: 12px;
+    }
+
+    .text-track {
+        gap: 34vw;
+    }
+
+    .text-track span {
+        font-size: 72px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<!-- Custom Cursor: Inner Dot + Outer Blue Ring -->
+<div class="custom-cursor" id="customCursor">
+    <div class="cursor-dot" id="cursorDot"></div>
+    <div class="cursor-ring" id="cursorRing"></div>
+</div>
+
+<section class="slider-section">
+
+    <!-- Moving Text -->
+    <div class="text-marquee">
+        <div class="text-track" id="textTrack">
+            <span>PR</span>
+            <span>SOCIAL</span>
+            <span>DESIGN</span>
+            <span>PR</span>
+            <span>SOCIAL</span>
+            <span>DESIGN</span>
+        </div>
+    </div>
+
+    <!-- Image Gallery -->
+    <div class="gallery">
+        <div class="column">
+            <div class="image-track left-track" id="leftTrack"></div>
+        </div>
+        <div class="column">
+            <div class="image-track right-track" id="rightTrack"></div>
+        </div>
+    </div>
+
+</section>
+
+<script>
+const images = [
+    "images/banner-image (1).png",
+    "images/Exlpore.webp",
+    "images/images (1).jfif",
+    "images/images (2).jfif",
+    "images/images (3).jfif",
+    "images/images 2.jfif",
+    "images/images 3.jfif",
+    "images/images 4.jfif",
+    "images/images.jfif"
+];
+
+function createImages(trackId, reverse = false) {
+    const track = document.getElementById(trackId);
+    const imageList = reverse ? [...images].reverse() : [...images];
+
+    for (let repeat = 0; repeat < 3; repeat++) {
+        imageList.forEach((src, index) => {
+            const card = document.createElement("div");
+            card.className = "image-card";
+
+            const isAbove = (index + (reverse ? 1 : 0)) % 2 === 0;
+            card.classList.add(isAbove ? "above-text" : "behind-text");
+
+            const heightVh = index % 2 === 0 ? 58 : 48;
+            card.style.height = heightVh + "vh";
+
+            const floatWrapper = document.createElement("div");
+            floatWrapper.className = "float-wrapper";
+
+            const img = document.createElement("img");
+            img.src = src;
+            img.alt = "Creative portfolio";
+
+            floatWrapper.appendChild(img);
+            card.appendChild(floatWrapper);
+            track.appendChild(card);
+        });
+    }
+}
+
+createImages("leftTrack", false);
+createImages("rightTrack", true);
+
+// Duplicate Text Track for Seamless Infinite Loop
+const textTrack = document.getElementById("textTrack");
+textTrack.innerHTML += textTrack.innerHTML;
+const textItems = [...textTrack.querySelectorAll("span")];
+
+const section = document.querySelector(".slider-section");
+const leftTrack = document.getElementById("leftTrack");
+const rightTrack = document.getElementById("rightTrack");
+
+// Custom Cursor Elements
+const customCursor = document.getElementById("customCursor");
+const cursorDot = document.getElementById("cursorDot");
+const cursorRing = document.getElementById("cursorRing");
+
+let mouseX = window.innerWidth / 2;
+let mouseY = window.innerHeight / 2;
+let ringX = mouseX;
+let ringY = mouseY;
+
+window.addEventListener("mousemove", (e) => {
+    mouseX = e.clientX;
+    mouseY = e.clientY;
+    customCursor.style.opacity = "1";
+
+    cursorDot.style.left = mouseX + "px";
+    cursorDot.style.top = mouseY + "px";
+
+    const overCard = e.target.closest(".image-card");
+    customCursor.classList.toggle("is-hovering", Boolean(overCard));
+});
+
+document.addEventListener("mouseleave", () => {
+    customCursor.style.opacity = "0";
+});
+
+function animateCursor() {
+    ringX += (mouseX - ringX) * 0.15;
+    ringY += (mouseY - ringY) * 0.15;
+
+    cursorRing.style.left = ringX + "px";
+    cursorRing.style.top = ringY + "px";
+
+    requestAnimationFrame(animateCursor);
+}
+animateCursor();
+
+// Slider State
+let currentScroll = 0;
+let targetScroll = 0;
+let cycleHeight = 0;
+let textWidth = 0;
+let animationFrame = null;
+
+function calculateDimensions() {
+    const firstSet = [...leftTrack.children].slice(0, images.length);
+    const gap = parseFloat(getComputedStyle(leftTrack).gap) || 18;
+
+    cycleHeight = firstSet.reduce(
+        (total, card) => total + card.offsetHeight,
+        0
+    ) + (images.length * gap);
+
+    textWidth = textTrack.scrollWidth / 2;
+}
+
+// Center me chhota (shrink) + Right/Left edge par bada + Floating wave
+function updateTextPerspective(time = 0) {
+    const screenCenter = window.innerWidth / 2;
+    const minScale = 0.42;
+    const maxScale = 1.35;
+    const baselineTilt = -4;
+
+    textItems.forEach((span, idx) => {
+        const rect = span.getBoundingClientRect();
+        const wordCenter = rect.left + rect.width / 2;
+
+        const normalized = Math.min(Math.abs(wordCenter - screenCenter) / screenCenter, 1);
+        const eased = Math.pow(normalized, 1.25);
+        const scale = minScale + (maxScale - minScale) * eased;
+
+        const floatY = Math.sin(time * 0.0022 + idx * 1.1) * 8;
+
+        span.style.transform = `translateY(${floatY.toFixed(2)}px) rotate(${baselineTilt}deg) scale(${scale.toFixed(3)})`;
+    });
+}
+
+window.addEventListener("load", () => {
+    calculateDimensions();
+    renderFrame(performance.now());
+});
+
+window.addEventListener("resize", () => {
+    calculateDimensions();
+    renderFrame(performance.now());
+});
+
+section.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    if (!cycleHeight || !textWidth) calculateDimensions();
+
+    targetScroll += e.deltaY * 1.1;
+
+    if (!animationFrame) {
+        animationFrame = requestAnimationFrame(animateSlider);
+    }
+}, { passive: false });
+
+let touchStartY = 0;
+section.addEventListener("touchstart", (e) => {
+    touchStartY = e.touches[0].clientY;
+}, { passive: true });
+
+section.addEventListener("touchmove", (e) => {
+    const deltaY = touchStartY - e.touches[0].clientY;
+    touchStartY = e.touches[0].clientY;
+    targetScroll += deltaY * 1.8;
+
+    if (!animationFrame) {
+        animationFrame = requestAnimationFrame(animateSlider);
+    }
+}, { passive: true });
+
+function renderFrame(time = 0) {
+    if (!cycleHeight || !textWidth) return;
+
+    const leftPos = (((currentScroll + 120) % cycleHeight) + cycleHeight) % cycleHeight;
+    leftTrack.style.transform = `translateY(${-leftPos}px)`;
+
+    const rightPos = ((currentScroll % cycleHeight) + cycleHeight) % cycleHeight;
+    rightTrack.style.transform = `translateY(${-cycleHeight + rightPos}px)`;
+
+    const textPos = (((currentScroll * 0.9) % textWidth) + textWidth) % textWidth;
+    textTrack.style.transform = `translateX(${-textPos}px)`;
+
+    updateTextPerspective(time);
+}
+
+function animateSlider(time) {
+    currentScroll += (targetScroll - currentScroll) * 0.1;
+    renderFrame(time);
+
+    if (Math.abs(targetScroll - currentScroll) > 0.1) {
+        animationFrame = requestAnimationFrame(animateSlider);
+    } else {
+        currentScroll = targetScroll;
+        renderFrame(time);
+        animationFrame = null;
+    }
+}
+
+function idleTextFloat(time) {
+    if (!animationFrame) {
+        updateTextPerspective(time);
+    }
+    requestAnimationFrame(idleTextFloat);
+}
+requestAnimationFrame(idleTextFloat);
+</script>
+
+</body>
+</html>
