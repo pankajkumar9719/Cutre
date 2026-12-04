@@ -1,476 +1,2398 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Interactive Image Slider</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PR — Kinetic Home &amp; Celebrity PR Studio</title>
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
+  <!-- Fonts: Anton for Home Kinetic Marquee + Editorial Serif & Sans for PR Page -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Anton&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Montserrat:wght@200;300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;1,400&display=swap"
+    rel="stylesheet"
+  />
 
-<style>
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            slateNavy: '#233f54',
+            slateNavyDeep: '#1b3243',
+            slateNavyDark: '#132431',
+            azureGlow: '#4da6ff',
+            silverMist: '#CBD5E1',
+          },
+          fontFamily: {
+            anton: ['"Anton"', 'Impact', 'Arial', 'sans-serif'],
+            serifDisplay: ['"Cormorant Garamond"', '"Playfair Display"', 'Georgia', 'serif'],
+            sansEditorial: ['"Montserrat"', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
 
-body {
-    background: #233f54;
-    overflow: hidden;
-    font-family: 'Anton', Impact, Arial, sans-serif;
-    font-style: normal;
-    cursor: none;
-}
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
 
-/* Custom Cursor: Inner Dot + Outer Blue Circle */
-.custom-cursor {
-    position: fixed;
-    top: 0;
-    left: 0;
-    pointer-events: none;
-    z-index: 9999;
-    opacity: 0;
-    transition: opacity 0.25s ease;
-}
+    html,
+    body {
+      background-color: #233f54;
+      color: #ffffff;
+      min-height: 100%;
+      overflow-x: hidden;
+      font-family: 'Montserrat', sans-serif;
+    }
 
-.cursor-dot {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: #ffffff;
-    box-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
-    transform: translate(-50%, -50%);
-    pointer-events: none;
-    z-index: 10000;
-    transition: transform 0.18s ease, background 0.2s ease;
-    will-change: transform;
-}
+    body.home-mode {
+      overflow: hidden;
+      height: 100vh;
+    }
 
-.cursor-ring {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
-    border: 2px solid #4da6ff;
-    background: rgba(77, 166, 255, 0.08);
-    box-shadow:
+    @media (hover: hover) and (pointer: fine) {
+      body,
+      a,
+      button,
+      input,
+      select,
+      textarea {
+        cursor: none;
+      }
+    }
+
+    /* Interactive WebGL Fluid Background Canvas */
+    #fluidCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      pointer-events: none;
+      display: block;
+    }
+
+    /* Custom Dual-Ring Cursor */
+    .custom-cursor {
+      position: fixed;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .cursor-dot {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 10000;
+      transition: transform 0.18s ease, background 0.2s ease;
+      will-change: transform;
+    }
+
+    .cursor-ring {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid #4da6ff;
+      background: rgba(77, 166, 255, 0.08);
+      box-shadow:
         0 0 14px rgba(77, 166, 255, 0.45),
         inset 0 0 10px rgba(77, 166, 255, 0.2);
-    transform: translate(-50%, -50%) scale(1);
-    pointer-events: none;
-    z-index: 9999;
-    transition: width 0.22s ease, height 0.22s ease, border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease;
-    will-change: transform;
-}
+      transform: translate(-50%, -50%) scale(1);
+      pointer-events: none;
+      z-index: 9999;
+      transition: width 0.22s ease, height 0.22s ease, border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease;
+      will-change: transform;
+    }
 
-.custom-cursor.is-hovering .cursor-ring {
-    width: 48px;
-    height: 48px;
-    border-color: #7cc0ff;
-    background: rgba(77, 166, 255, 0.16);
-    box-shadow:
+    .custom-cursor.is-hovering .cursor-ring {
+      width: 48px;
+      height: 48px;
+      border-color: #7cc0ff;
+      background: rgba(77, 166, 255, 0.16);
+      box-shadow:
         0 0 22px rgba(77, 166, 255, 0.75),
         inset 0 0 14px rgba(77, 166, 255, 0.35);
-}
+    }
 
-.custom-cursor.is-hovering .cursor-dot {
-    transform: translate(-50%, -50%) scale(1.25);
-    background: #ffffff;
-}
+    .custom-cursor.is-hovering .cursor-dot {
+      transform: translate(-50%, -50%) scale(1.25);
+      background: #ffffff;
+    }
 
-@media (hover: none) and (pointer: coarse) {
-    body {
+    @media (hover: none) and (pointer: coarse) {
+      body,
+      a,
+      button {
         cursor: auto;
-    }
-    .custom-cursor {
+      }
+      .custom-cursor {
         display: none;
+      }
     }
-}
 
-.slider-section {
-    width: 100%;
-    height: 100vh;
-    position: relative;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    overflow: hidden;
-}
-
-/* Image Gallery */
-.gallery {
-    width: min(820px, 78vw);
-    height: 100%;
-    display: flex;
-    gap: 18px;
-    position: relative;
-    z-index: 2;
-}
-
-.column {
-    width: 50%;
-    height: 100%;
-    overflow: visible;
-}
-
-.image-track {
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-    will-change: transform;
-}
-
-/* Tall Editorial Image Cards */
-.image-card {
-    position: relative;
-    width: 100%;
-    flex-shrink: 0;
-    overflow: hidden;
-    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.25);
-}
-
-.float-wrapper {
-    width: 100%;
-    height: 100%;
-    will-change: transform;
-    animation: cardFloat 5.5s ease-in-out infinite;
-}
-
-.image-card:nth-child(even) .float-wrapper {
-    animation-duration: 6.8s;
-    animation-delay: -1.8s;
-}
-
-.image-card:nth-child(3n) .float-wrapper {
-    animation-delay: -3.2s;
-}
-
-@keyframes cardFloat {
-    0%, 100% {
-        transform: translateY(0px) scale(1.02);
+    /* Minimal Floating Hamburger Button (No Top Header Bar) */
+    .floating-hamburger {
+      position: fixed;
+      top: 20px;
+      right: 22px;
+      z-index: 60;
+      width: 46px;
+      height: 46px;
+      border-radius: 9999px;
+      background: rgba(19, 36, 49, 0.55);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(77, 166, 255, 0.28);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.32), 0 0 16px rgba(77, 166, 255, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
     }
-    50% {
-        transform: translateY(-9px) scale(1.035);
+
+    .floating-hamburger:hover {
+      transform: scale(1.06);
+      background: rgba(77, 166, 255, 0.18);
+      border-color: rgba(124, 192, 255, 0.65);
+      box-shadow: 0 10px 32px rgba(0, 0, 0, 0.4), 0 0 22px rgba(77, 166, 255, 0.35);
     }
-}
 
-.image-card img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
+    /* Route Views */
+    .route-view {
+      position: relative;
+      z-index: 1;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
 
-.image-card.behind-text {
-    z-index: 1;
-}
+    .route-view.is-hidden {
+      display: none !important;
+    }
 
-.image-card.above-text {
-    z-index: 4;
-}
+    /* HOME PAGE (#home) KINETIC SLIDER STYLES */
+    .slider-section {
+      width: 100%;
+      height: 100vh;
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+    }
 
-/* Moving Text Layer */
-.text-marquee {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-    z-index: 3;
-    pointer-events: none;
-    display: flex;
-    align-items: center;
-}
-
-.text-track {
-    display: flex;
-    align-items: center;
-    gap: 38vw;
-    white-space: nowrap;
-    width: max-content;
-    will-change: transform;
-}
-
-/* Non-italic upright heavy condensed text */
-.text-track span {
-    color: #ffffff;
-    font-family: 'Anton', Impact, 'Arial Narrow', sans-serif;
-    font-style: normal;
-    font-weight: 400;
-    font-size: clamp(95px, 13vw, 185px);
-    line-height: 0.92;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    display: inline-block;
-    transform-origin: center center;
-    will-change: transform;
-    text-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
-}
-
-/* Mobile Adjustments */
-@media (max-width: 768px) {
     .gallery {
-        width: 86vw;
-        gap: 12px;
+      width: min(820px, 78vw);
+      height: 100%;
+      display: flex;
+      gap: 18px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .column {
+      width: 50%;
+      height: 100%;
+      overflow: visible;
     }
 
     .image-track {
-        gap: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      will-change: transform;
+    }
+
+    .image-card {
+      position: relative;
+      width: 100%;
+      flex-shrink: 0;
+      overflow: hidden;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.28);
+      border-radius: 2px;
+    }
+
+    .float-wrapper {
+      width: 100%;
+      height: 100%;
+      will-change: transform;
+      animation: cardFloat 5.5s ease-in-out infinite;
+    }
+
+    .image-card:nth-child(even) .float-wrapper {
+      animation-duration: 6.8s;
+      animation-delay: -1.8s;
+    }
+
+    .image-card:nth-child(3n) .float-wrapper {
+      animation-delay: -3.2s;
+    }
+
+    @keyframes cardFloat {
+      0%,
+      100% {
+        transform: translateY(0px) scale(1.02);
+      }
+      50% {
+        transform: translateY(-9px) scale(1.035);
+      }
+    }
+
+    .image-card img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+    }
+
+    .image-card.behind-text {
+      z-index: 1;
+    }
+
+    .image-card.above-text {
+      z-index: 4;
+    }
+
+    .text-marquee {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      z-index: 3;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
     }
 
     .text-track {
+      display: flex;
+      align-items: center;
+      gap: 38vw;
+      white-space: nowrap;
+      width: max-content;
+      will-change: transform;
+    }
+
+    .text-track span,
+    .text-track button {
+      color: #ffffff;
+      font-family: 'Anton', Impact, 'Arial Narrow', sans-serif;
+      font-style: normal;
+      font-weight: 400;
+      font-size: clamp(95px, 13vw, 185px);
+      line-height: 0.92;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      display: inline-block;
+      transform-origin: center center;
+      will-change: transform;
+      text-shadow: 0 6px 24px rgba(0, 0, 0, 0.28);
+      background: transparent;
+      border: none;
+    }
+
+    .text-track .pr-word-trigger {
+      pointer-events: auto;
+      position: relative;
+      transition: color 0.25s ease, text-shadow 0.25s ease;
+    }
+
+    .text-track .pr-word-trigger:hover {
+      color: #cbe6ff;
+      text-shadow: 0 8px 32px rgba(77, 166, 255, 0.55);
+    }
+
+    @media (max-width: 768px) {
+      .gallery {
+        width: 86vw;
+        gap: 12px;
+      }
+
+      .image-track {
+        gap: 12px;
+      }
+
+      .text-track {
         gap: 34vw;
-    }
+      }
 
-    .text-track span {
+      .text-track span,
+      .text-track button {
         font-size: 72px;
+      }
     }
-}
-</style>
+
+    /* PR PAGE (#pr) STYLES */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 4px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #172a38;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #3d627d;
+      border-radius: 9999px;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    .editorial-zoom {
+      transition: transform 0.75s cubic-bezier(0.16, 1, 0.3, 1), filter 0.5s ease;
+    }
+
+    .group:hover .editorial-zoom {
+      transform: scale(1.045);
+    }
+
+    .pill-dot {
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .pill-dot.active {
+      width: 24px;
+      background-color: #ffffff;
+      opacity: 1;
+    }
+
+    .pill-dot:not(.active) {
+      width: 5px;
+      background-color: #ffffff;
+      opacity: 0.45;
+    }
+
+    .pill-dot:not(.active):hover {
+      opacity: 0.85;
+    }
+
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-editorial {
+      animation: fadeSlideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
 </head>
+<body class="home-mode antialiased selection:bg-azureGlow selection:text-slateNavyDark">
 
-<body>
+  <!-- Interactive WebGL Fluid Background -->
+  <canvas id="fluidCanvas" aria-hidden="true"></canvas>
 
-<!-- Custom Cursor: Inner Dot + Outer Blue Ring -->
-<div class="custom-cursor" id="customCursor">
+  <!-- Custom Dual-Ring Cursor -->
+  <div class="custom-cursor" id="customCursor">
     <div class="cursor-dot" id="cursorDot"></div>
     <div class="cursor-ring" id="cursorRing"></div>
-</div>
+  </div>
 
-<section class="slider-section">
+  <!-- Minimal Floating Top-Right Hamburger Button (No Top Header Bar) -->
+  <button
+    id="menuOpenBtn"
+    type="button"
+    aria-label="Open Navigation Menu"
+    class="floating-hamburger"
+  >
+    <div class="w-5 flex flex-col items-end space-y-1.5">
+      <span class="w-5 h-[1.5px] bg-white block"></span>
+      <span class="w-3.5 h-[1.5px] bg-[#7cc0ff] block"></span>
+      <span class="w-5 h-[1.5px] bg-white block"></span>
+    </div>
+  </button>
 
-    <!-- Moving Text -->
-    <div class="text-marquee">
+  <!-- Slide-Over Navigation Drawer -->
+  <div id="drawerBackdrop" class="fixed inset-0 z-50 bg-slateNavyDark/75 backdrop-blur-sm hidden opacity-0 transition-opacity duration-300"></div>
+  <aside
+    id="navDrawer"
+    class="fixed top-0 right-0 z-50 h-full w-80 max-w-[85vw] bg-slateNavyDeep/95 backdrop-blur-xl border-l border-azureGlow/20 shadow-2xl transform translate-x-full transition-transform duration-300 ease-out flex flex-col justify-between p-8"
+  >
+    <div>
+      <div class="flex items-center justify-between pb-6 border-b border-white/10">
+        <div>
+          <p class="text-[9px] tracking-[0.3em] uppercase text-silverMist/70">Navigation</p>
+          <p class="font-serifDisplay text-2xl tracking-widest mt-0.5 text-white">PR STUDIO</p>
+        </div>
+        <button
+          id="menuCloseBtn"
+          type="button"
+          aria-label="Close Navigation Drawer"
+          class="p-2 rounded-lg text-silverMist hover:text-white hover:bg-white/10 transition-colors"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Primary Two-Page Switcher -->
+      <div class="mt-6 grid grid-cols-2 gap-2 p-1 rounded-lg bg-slateNavyDark/80 border border-white/10">
+        <button
+          type="button"
+          data-route-nav="home"
+          class="route-switch-btn py-2 px-3 rounded-md text-[10px] tracking-[0.24em] uppercase font-medium transition-all"
+        >
+          Home
+        </button>
+        <button
+          type="button"
+          data-route-nav="pr"
+          class="route-switch-btn py-2 px-3 rounded-md text-[10px] tracking-[0.24em] uppercase font-medium transition-all"
+        >
+          PR Page
+        </button>
+      </div>
+
+      <ul class="mt-7 space-y-4">
+        <li>
+          <button
+            type="button"
+            data-route-nav="home"
+            class="w-full text-left block text-xs tracking-[0.25em] uppercase text-silverMist hover:text-white transition-colors py-1"
+          >
+            01 / Home (#home)
+          </button>
+        </li>
+        <li>
+          <button
+            type="button"
+            data-route-nav="pr"
+            class="w-full text-left block text-xs tracking-[0.25em] uppercase text-silverMist hover:text-white transition-colors py-1"
+          >
+            02 / PR &amp; Sourcing (#pr)
+          </button>
+        </li>
+      </ul>
+
+      <!-- Quick Section Jumps (Visible / Active for PR Page) -->
+      <div id="prSectionJumps" class="mt-7 pt-6 border-t border-white/10">
+        <p class="text-[9px] tracking-[0.28em] uppercase text-silverMist/55 mb-3.5">PR Page Sections</p>
+        <ul class="space-y-3 text-[11px] tracking-[0.2em] uppercase text-silverMist/80">
+          <li><button type="button" data-pr-jump="pr-hero" class="hover:text-white transition-colors">Editorial Overview</button></li>
+          <li><button type="button" data-pr-jump="celebrity-sourcing" class="hover:text-white transition-colors">Celebrity Sourcing</button></li>
+          <li><button type="button" data-pr-jump="portfolio" class="hover:text-white transition-colors">Couture Portfolio</button></li>
+          <li><button type="button" data-pr-jump="press-lookbooks" class="hover:text-white transition-colors">Press &amp; Lookbooks</button></li>
+          <li><button type="button" data-pr-jump="publicists" class="hover:text-white transition-colors">Publicists</button></li>
+          <li><button type="button" data-pr-jump="clients" class="hover:text-white transition-colors">Clients</button></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="pt-6 border-t border-white/10 space-y-4">
+      <p class="text-[11px] text-silverMist/75 leading-relaxed font-light">
+        Mumbai &bull; New Delhi &bull; London<br />
+        Kinetic Visuals &amp; Celebrity Public Relations.
+      </p>
+      <button
+        id="drawerInquiryBtn"
+        type="button"
+        class="w-full py-3 px-4 rounded-lg bg-white text-slateNavy text-[10px] font-semibold tracking-[0.25em] uppercase hover:bg-silverMist transition-colors"
+      >
+        Inquire for PR &amp; Sourcing
+      </button>
+    </div>
+  </aside>
+
+  <!-- =========================================================
+       VIEW 1: HOME PAGE (#home) — KINETIC DUAL-COLUMN SLIDER
+  ========================================================== -->
+  <main id="homeView" class="route-view">
+    <section class="slider-section" id="homeSliderSection">
+      <!-- Moving Kinetic Text Marquee ("PR", "SOCIAL", "DESIGN") -->
+      <div class="text-marquee">
         <div class="text-track" id="textTrack">
-            <span>PR</span>
-            <span>SOCIAL</span>
-            <span>DESIGN</span>
-            <span>PR</span>
-            <span>SOCIAL</span>
-            <span>DESIGN</span>
+          <button type="button" class="pr-word-trigger" title="Open PR Page (#pr)">PR</button>
+          <span>SOCIAL</span>
+          <span>DESIGN</span>
+          <button type="button" class="pr-word-trigger" title="Open PR Page (#pr)">PR</button>
+          <span>SOCIAL</span>
+          <span>DESIGN</span>
         </div>
+      </div>
+
+      <!-- Opposing Dual-Column Vertical Image Gallery -->
+      <div class="gallery">
+        <div class="column">
+          <div class="image-track left-track" id="leftTrack"></div>
+        </div>
+        <div class="column">
+          <div class="image-track right-track" id="rightTrack"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       VIEW 2: SEPARATE PR PAGE (#pr)
+  ========================================================== -->
+  <div id="prView" class="route-view is-hidden">
+    <!-- Subtle Back to Home Pill -->
+    <div class="pt-6 px-4 sm:px-8 max-w-6xl mx-auto flex items-center justify-between">
+      <button
+        type="button"
+        data-route-nav="home"
+        class="inline-flex items-center space-x-2 px-4 py-2 rounded-full bg-slateNavyDeep/80 hover:bg-white hover:text-slateNavy text-[10px] tracking-[0.24em] uppercase text-silverMist border border-white/15 transition-all"
+      >
+        <span>&larr;</span>
+        <span>Back to Home</span>
+      </button>
+      <span class="hidden sm:inline-block text-[9px] tracking-[0.3em] uppercase text-silverMist/65">
+        Route: #pr
+      </span>
     </div>
 
-    <!-- Image Gallery -->
-    <div class="gallery">
-        <div class="column">
-            <div class="image-track left-track" id="leftTrack"></div>
+    <!-- HERO SECTION: ASYMMETRIC EDITORIAL COLLAGE -->
+    <section id="pr-hero" class="relative pt-6 pb-14 sm:pt-8 sm:pb-20 px-4 sm:px-8 max-w-6xl mx-auto">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
+        <div class="md:col-span-5 flex flex-col items-center justify-center text-center pt-4 md:pt-8">
+          <span class="text-[9px] sm:text-[10px] tracking-[0.35em] uppercase text-silverMist/80 font-light">
+            DESIGNER &amp; BRAND
+          </span>
+          <h1 class="font-serifDisplay text-7xl sm:text-8xl font-light tracking-[0.08em] text-white leading-none my-2 select-none">
+            PR
+          </h1>
+          <p class="text-[8px] sm:text-[9px] tracking-[0.32em] uppercase text-silverMist/70 max-w-[230px] leading-relaxed">
+            CELEBRITY SOURCING &amp; PUBLIC RELATIONS
+          </p>
         </div>
-        <div class="column">
-            <div class="image-track right-track" id="rightTrack"></div>
+
+        <div class="md:col-span-7 flex justify-end">
+          <div
+            class="group relative w-full max-w-md aspect-[16/10] rounded-sm overflow-hidden shadow-2xl cursor-pointer bg-slateNavyDark"
+            onclick="openLightboxByUrl(this.querySelector('img').src, 'Festive Couture Campaign — Royal Bridal Procession', 'Editorial Placement & Brand Styling')"
+          >
+            <img
+              src="https://images.unsplash.com/photo-1583391733956-6c78276477e2?auto=format&fit=crop&w=1000&q=85"
+              alt="Indian Festive Bridal Couture Campaign"
+              class="w-full h-full object-cover editorial-zoom"
+              data-fallback="Festive Couture Campaign"
+            />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-3">
+              <span class="text-[9px] tracking-[0.25em] uppercase text-white/95">Festive Couture Campaign</span>
+            </div>
+          </div>
         </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-8 items-center mt-8 sm:mt-10">
+        <div class="md:col-span-5 flex justify-center md:justify-start">
+          <article
+            onclick="openPressArticleModal()"
+            class="group w-full max-w-[290px] bg-white text-slate-900 rounded-sm shadow-2xl p-4 sm:p-5 cursor-pointer transition-transform duration-300 hover:-translate-y-1"
+          >
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2 mb-2.5">
+              <span class="bg-red-700 text-white text-[7px] font-bold tracking-[0.2em] uppercase px-1.5 py-0.5">
+                VOGUE &amp; PRESS
+              </span>
+              <span class="text-[7px] tracking-[0.18em] uppercase text-slate-400">
+                COUTURE EDITION
+              </span>
+            </div>
+
+            <h2 class="font-serifDisplay text-base sm:text-lg font-semibold leading-snug text-slate-900 group-hover:text-slateNavy transition-colors">
+              How Couture PR &amp; Modern Bridal Houses Redefined Red-Carpet Dressing
+            </h2>
+
+            <div class="flex items-center space-x-2 my-2.5">
+              <img
+                src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80"
+                alt="Fashion Editor Avatar"
+                class="w-6 h-6 rounded-full object-cover border border-slate-200"
+                data-fallback="Editor"
+              />
+              <div class="text-[7px] leading-tight text-slate-500">
+                <p class="font-semibold text-slate-700 uppercase tracking-wider">By Fashion Desk</p>
+                <p>Exclusive Industry Feature &bull; 4 Min Read</p>
+              </div>
+            </div>
+
+            <p class="text-[8.5px] leading-relaxed text-slate-600 line-clamp-4 font-sansEditorial">
+              From bespoke hand-embroidered zardozi lehengas to contemporary red-carpet silhouettes, strategic celebrity sourcing bridges heritage Indian ateliers with global fashion weeks and cover stories.
+            </p>
+
+            <div class="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between text-[7.5px] tracking-[0.2em] uppercase font-medium text-slateNavy">
+              <span>Read Press Feature</span>
+              <span class="group-hover:translate-x-1 transition-transform">&rarr;</span>
+            </div>
+          </article>
+        </div>
+
+        <div class="md:col-span-7 flex justify-center md:justify-end">
+          <div
+            class="group relative w-full max-w-xl aspect-[16/10] bg-[#F5F3EF] rounded-sm overflow-hidden shadow-2xl cursor-pointer grid grid-cols-12"
+            onclick="openLightboxByUrl('https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1200&q=85', 'NEW AGE BRIDE — Cover Feature', 'Red Crimson Bridal Couture Editorial')"
+          >
+            <div class="col-span-7 relative h-full overflow-hidden">
+              <img
+                src="https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=900&q=85"
+                alt="New Age Bride in Red Lehenga Couture"
+                class="w-full h-full object-cover object-top editorial-zoom"
+                data-fallback="New Age Bride"
+              />
+              <div class="absolute inset-0 bg-gradient-to-r from-transparent via-transparent to-[#F5F3EF]/40"></div>
+            </div>
+
+            <div class="col-span-5 relative flex flex-col justify-between p-4 sm:p-6 text-slate-900 bg-[#F5F3EF]">
+              <div class="text-right">
+                <span class="font-serifDisplay italic text-xs sm:text-sm text-amber-800/80 block">The</span>
+                <span class="text-[8px] tracking-[0.28em] uppercase text-slate-400">Bridal Issue</span>
+              </div>
+
+              <div class="my-auto text-right">
+                <h3 class="font-serifDisplay text-2xl sm:text-4xl font-normal tracking-[0.06em] leading-[0.95] text-amber-900/90 uppercase">
+                  NEW<br />AGE<br />BRIDE
+                </h3>
+                <p class="font-serifDisplay italic text-xs sm:text-sm text-slate-500 mt-1.5">
+                  Couture Rebellion
+                </p>
+              </div>
+
+              <div class="flex items-center justify-end space-x-2">
+                <span class="h-[1px] w-6 bg-amber-800/40"></span>
+                <span class="text-[7px] tracking-[0.25em] uppercase text-slate-500">Cover Story</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CELEBRITY SOURCING (INFINITE AUTO-SLIDING 2x2 STAGGERED SHOWCASE) -->
+    <section id="celebrity-sourcing" class="py-14 sm:py-20 px-4 sm:px-8 max-w-5xl mx-auto">
+      <div class="text-center mb-10 sm:mb-12">
+        <h2 class="text-xs sm:text-sm font-medium tracking-[0.35em] uppercase text-white">
+          CELEBRITY SOURCING
+        </h2>
+        <div class="w-8 h-[1px] bg-white/30 mx-auto mt-3"></div>
+      </div>
+
+      <div id="celebrityShowcase" class="transition-opacity duration-500">
+        <div id="sourcingRow1" class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 max-w-3xl mx-auto"></div>
+
+        <div class="flex items-center justify-center space-x-2.5 my-7" role="tablist" aria-label="Celebrity Sourcing Slides">
+          <button
+            type="button"
+            onclick="stepSourcingSlide(-1)"
+            aria-label="Previous Sourcing Slide"
+            class="w-6 h-6 rounded-full border border-white/20 text-white/75 hover:text-white hover:border-white/60 text-xs flex items-center justify-center transition-colors mr-1"
+          >
+            &lsaquo;
+          </button>
+          <button type="button" class="sourcing-dot pill-dot h-[3px] rounded-full active" data-slide="0" aria-label="Slide 1"></button>
+          <button type="button" class="sourcing-dot pill-dot h-[3px] rounded-full" data-slide="1" aria-label="Slide 2"></button>
+          <button type="button" class="sourcing-dot pill-dot h-[3px] rounded-full" data-slide="2" aria-label="Slide 3"></button>
+          <button type="button" class="sourcing-dot pill-dot h-[3px] rounded-full" data-slide="3" aria-label="Slide 4"></button>
+          <button type="button" class="sourcing-dot pill-dot h-[3px] rounded-full" data-slide="4" aria-label="Slide 5"></button>
+          <button
+            type="button"
+            onclick="stepSourcingSlide(1)"
+            aria-label="Next Sourcing Slide"
+            class="w-6 h-6 rounded-full border border-white/20 text-white/75 hover:text-white hover:border-white/60 text-xs flex items-center justify-center transition-colors ml-1"
+          >
+            &rsaquo;
+          </button>
+        </div>
+
+        <div id="sourcingRow2" class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 max-w-3xl mx-auto items-start"></div>
+      </div>
+    </section>
+
+    <!-- PORTFOLIO (SEAMLESS 4x5 EDITORIAL GRID) -->
+    <section id="portfolio" class="pt-12 pb-16">
+      <div class="text-center mb-8 sm:mb-10 px-4">
+        <h2 class="text-xs sm:text-sm font-medium tracking-[0.35em] uppercase text-white">
+          PORTFOLIO
+        </h2>
+        <p class="text-[10px] tracking-[0.22em] uppercase text-silverMist/65 mt-2">
+          Curated Red Carpet, Editorial &amp; Couture Placements
+        </p>
+      </div>
+
+      <div class="max-w-8xl mx-auto px-0 sm:px-6">
+        <div id="portfolioGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-[2px] bg-slateNavyDark/60 shadow-2xl"></div>
+      </div>
+    </section>
+
+    <!-- DESIGNER & BRAND COLLABORATIONS / PRESS INFINITE STRIP -->
+    <section id="press-lookbooks" class="py-12 sm:py-16 bg-slateNavyDeep/65 border-y border-white/5">
+      <div class="text-center mb-8 px-4">
+        <h2 class="text-[11px] sm:text-xs font-medium tracking-[0.35em] uppercase text-white">
+          DESIGNER &amp; BRAND
+        </h2>
+        <p class="font-serifDisplay italic text-base sm:text-lg text-silverMist/85 mt-1">
+          editorial &amp; lookbooks
+        </p>
+      </div>
+
+      <div class="relative group/strip">
+        <button
+          type="button"
+          onclick="scrollStrip('lookbookTrack', -340)"
+          aria-label="Scroll Lookbooks Left"
+          class="hidden sm:flex items-center justify-center absolute left-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-slateNavyDark/85 text-white border border-white/15 opacity-0 group-hover/strip:opacity-100 transition-opacity hover:bg-white hover:text-slateNavy"
+        >
+          &lsaquo;
+        </button>
+
+        <div
+          id="lookbookTrack"
+          data-dots="lookbookDots"
+          data-speed="0.55"
+          data-direction="1"
+          class="horizontal-strip infinite-strip flex overflow-x-auto no-scrollbar gap-3 px-4 sm:px-8 py-2 cursor-grab active:cursor-grabbing select-none"
+        ></div>
+
+        <button
+          type="button"
+          onclick="scrollStrip('lookbookTrack', 340)"
+          aria-label="Scroll Lookbooks Right"
+          class="hidden sm:flex items-center justify-center absolute right-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-slateNavyDark/85 text-white border border-white/15 opacity-0 group-hover/strip:opacity-100 transition-opacity hover:bg-white hover:text-slateNavy"
+        >
+          &rsaquo;
+        </button>
+      </div>
+
+      <div id="lookbookDots" class="flex items-center justify-center space-x-2 mt-6">
+        <button type="button" class="strip-dot pill-dot h-[3px] rounded-full active" data-target="lookbookTrack" data-index="0" aria-label="Lookbook Page 1"></button>
+        <button type="button" class="strip-dot pill-dot h-[3px] rounded-full" data-target="lookbookTrack" data-index="1" aria-label="Lookbook Page 2"></button>
+        <button type="button" class="strip-dot pill-dot h-[3px] rounded-full" data-target="lookbookTrack" data-index="2" aria-label="Lookbook Page 3"></button>
+        <button type="button" class="strip-dot pill-dot h-[3px] rounded-full" data-target="lookbookTrack" data-index="3" aria-label="Lookbook Page 4"></button>
+        <button type="button" class="strip-dot pill-dot h-[3px] rounded-full" data-target="lookbookTrack" data-index="4" aria-label="Lookbook Page 5"></button>
+      </div>
+    </section>
+
+    <!-- PUBLICISTS INFINITE PORTRAIT STRIP -->
+    <section id="publicists" class="py-12 sm:py-16">
+      <div class="text-center mb-7 px-4">
+        <h2 class="text-xs sm:text-sm font-medium tracking-[0.35em] uppercase text-white">
+          PUBLICISTS
+        </h2>
+      </div>
+
+      <div class="relative group/strip">
+        <button
+          type="button"
+          onclick="scrollStrip('publicistsTrack', -320)"
+          aria-label="Scroll Publicists Left"
+          class="hidden sm:flex items-center justify-center absolute left-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-slateNavyDark/85 text-white border border-white/15 opacity-0 group-hover/strip:opacity-100 transition-opacity hover:bg-white hover:text-slateNavy"
+        >
+          &lsaquo;
+        </button>
+
+        <div
+          id="publicistsTrack"
+          data-dots="publicistsDots"
+          data-speed="0.65"
+          data-direction="1"
+          class="horizontal-strip infinite-strip flex overflow-x-auto no-scrollbar gap-[3px] cursor-grab active:cursor-grabbing select-none"
+        ></div>
+
+        <button
+          type="button"
+          onclick="scrollStrip('publicistsTrack', 320)"
+          aria-label="Scroll Publicists Right"
+          class="hidden sm:flex items-center justify-center absolute right-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-slateNavyDark/85 text-white border border-white/15 opacity-0 group-hover/strip:opacity-100 transition-opacity hover:bg-white hover:text-slateNavy"
+        >
+          &rsaquo;
+        </button>
+      </div>
+
+      <div id="publicistsDots" class="flex items-center justify-center space-x-2 mt-6">
+        <button type="button" class="strip-dot pill-dot h-[3px] rounded-full active" data-target="publicistsTrack" data-index="0" aria-label="Publicists Page 1"></button>
+        <button type="button" class="strip-dot pill-dot h-[3px] rounded-full" data-target="publicistsTrack" data-index="1" aria-label="Publicists Page 2"></button>
+        <button type="button" class="strip-dot pill-dot h-[3px] rounded-full" data-target="publicistsTrack" data-index="2" aria-label="Publicists Page 3"></button>
+        <button type="button" class="strip-dot pill-dot h-[3px] rounded-full" data-target="publicistsTrack" data-index="3" aria-label="Publicists Page 4"></button>
+        <button type="button" class="strip-dot pill-dot h-[3px] rounded-full" data-target="publicistsTrack" data-index="4" aria-label="Publicists Page 5"></button>
+      </div>
+    </section>
+
+    <!-- CLIENTS INFINITE PORTRAIT STRIP -->
+    <section id="clients" class="pt-6 pb-16 bg-slateNavyDeep/45">
+      <div class="text-center mb-7 px-4">
+        <h2 class="text-xs sm:text-sm font-medium tracking-[0.35em] uppercase text-white">
+          CLIENTS
+        </h2>
+      </div>
+
+      <div class="relative group/strip">
+        <button
+          type="button"
+          onclick="scrollStrip('clientsTrack', -320)"
+          aria-label="Scroll Clients Left"
+          class="hidden sm:flex items-center justify-center absolute left-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-slateNavyDark/85 text-white border border-white/15 opacity-0 group-hover/strip:opacity-100 transition-opacity hover:bg-white hover:text-slateNavy"
+        >
+          &lsaquo;
+        </button>
+
+        <div
+          id="clientsTrack"
+          data-dots="clientsDots"
+          data-speed="0.6"
+          data-direction="-1"
+          class="horizontal-strip infinite-strip flex overflow-x-auto no-scrollbar gap-[3px] cursor-grab active:cursor-grabbing select-none"
+        ></div>
+
+        <button
+          type="button"
+          onclick="scrollStrip('clientsTrack', 320)"
+          aria-label="Scroll Clients Right"
+          class="hidden sm:flex items-center justify-center absolute right-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-slateNavyDark/85 text-white border border-white/15 opacity-0 group-hover/strip:opacity-100 transition-opacity hover:bg-white hover:text-slateNavy"
+        >
+          &rsaquo;
+        </button>
+      </div>
+
+      <div id="clientsDots" class="flex items-center justify-center space-x-2 mt-6">
+        <button type="button" class="strip-dot pill-dot h-[3px] rounded-full active" data-target="clientsTrack" data-index="0" aria-label="Clients Page 1"></button>
+        <button type="button" class="strip-dot pill-dot h-[3px] rounded-full" data-target="clientsTrack" data-index="1" aria-label="Clients Page 2"></button>
+        <button type="button" class="strip-dot pill-dot h-[3px] rounded-full" data-target="clientsTrack" data-index="2" aria-label="Clients Page 3"></button>
+        <button type="button" class="strip-dot pill-dot h-[3px] rounded-full" data-target="clientsTrack" data-index="3" aria-label="Clients Page 4"></button>
+        <button type="button" class="strip-dot pill-dot h-[3px] rounded-full" data-target="clientsTrack" data-index="4" aria-label="Clients Page 5"></button>
+      </div>
+
+      <footer class="mt-16 pt-10 border-t border-white/10 max-w-5xl mx-auto px-4 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-6 text-center sm:text-left">
+        <div>
+          <div class="flex items-center justify-center sm:justify-start space-x-3">
+            <span class="font-serifDisplay text-3xl font-light tracking-widest">PR</span>
+            <span class="text-[9px] tracking-[0.28em] uppercase text-silverMist/70">
+              Designer &amp; Brand &bull; Celebrity Sourcing
+            </span>
+          </div>
+          <p class="text-[11px] text-silverMist/60 mt-1.5 font-light">
+            &copy; 2026 PR Luxury Fashion &amp; Celebrity Communications. All rights reserved.
+          </p>
+        </div>
+
+        <button
+          id="openInquiryBtn"
+          type="button"
+          class="px-6 py-3 rounded-full border border-white/30 bg-white/5 hover:bg-white hover:text-slateNavy text-[10px] font-medium tracking-[0.28em] uppercase transition-all duration-300"
+        >
+          Inquire for PR &amp; Sourcing
+        </button>
+      </footer>
+    </footer>
+  </div>
+
+  <!-- FULL-SCREEN EDITORIAL LIGHTBOX MODAL -->
+  <div
+    id="lightboxModal"
+    class="fixed inset-0 z-50 bg-slateNavyDark/95 backdrop-blur-md hidden flex-col items-center justify-center p-4 sm:p-8"
+  >
+    <div class="w-full max-w-5xl flex items-center justify-between mb-4">
+      <span id="lightboxCounter" class="text-[10px] tracking-[0.28em] uppercase text-silverMist/75">
+        01 / 20
+      </span>
+      <button
+        id="lightboxCloseBtn"
+        type="button"
+        aria-label="Close Lightbox"
+        class="p-2 rounded-full bg-white/10 hover:bg-white hover:text-slateNavy text-white transition-colors"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
     </div>
 
-</section>
+    <div class="relative w-full max-w-4xl flex items-center justify-center">
+      <button
+        id="lightboxPrevBtn"
+        type="button"
+        aria-label="Previous Image"
+        class="absolute left-0 sm:-left-12 z-10 w-10 h-10 rounded-full bg-white/10 hover:bg-white hover:text-slateNavy text-white flex items-center justify-center transition-colors"
+      >
+        &lsaquo;
+      </button>
 
-<script>
-const images = [
-    "images/banner-image (1).png",
-    "images/Exlpore.webp",
-    "images/images (1).jfif",
-    "images/images (2).jfif",
-    "images/images (3).jfif",
-    "images/images 2.jfif",
-    "images/images 3.jfif",
-    "images/images 4.jfif",
-    "images/images.jfif"
-];
+      <div class="max-h-[72vh] overflow-hidden rounded-sm shadow-2xl border border-white/10 bg-slateNavy">
+        <img
+          id="lightboxImg"
+          src=""
+          alt="Editorial Preview"
+          class="max-h-[72vh] w-auto object-contain mx-auto"
+        />
+      </div>
 
-function createImages(trackId, reverse = false) {
-    const track = document.getElementById(trackId);
-    const imageList = reverse ? [...images].reverse() : [...images];
+      <button
+        id="lightboxNextBtn"
+        type="button"
+        aria-label="Next Image"
+        class="absolute right-0 sm:-right-12 z-10 w-10 h-10 rounded-full bg-white/10 hover:bg-white hover:text-slateNavy text-white flex items-center justify-center transition-colors"
+      >
+        &rsaquo;
+      </button>
+    </div>
 
-    for (let repeat = 0; repeat < 3; repeat++) {
-        imageList.forEach((src, index) => {
-            const card = document.createElement("div");
-            card.className = "image-card";
+    <div class="text-center mt-5 max-w-xl">
+      <h3 id="lightboxTitle" class="font-serifDisplay text-xl sm:text-2xl tracking-wide text-white"></h3>
+      <p id="lightboxSubtitle" class="text-[10px] tracking-[0.25em] uppercase text-silverMist/75 mt-1"></p>
+    </div>
+  </div>
 
-            const isAbove = (index + (reverse ? 1 : 0)) % 2 === 0;
-            card.classList.add(isAbove ? "above-text" : "behind-text");
+  <!-- PRESS FEATURE ARTICLE READER MODAL -->
+  <div
+    id="pressModal"
+    class="fixed inset-0 z-50 bg-slateNavyDark/90 backdrop-blur-sm hidden items-center justify-center p-4"
+  >
+    <div class="bg-white text-slate-900 max-w-lg w-full rounded-md shadow-2xl p-6 sm:p-8 relative">
+      <button
+        type="button"
+        onclick="closePressArticleModal()"
+        aria-label="Close Press Feature"
+        class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700"
+      >
+        &times;
+      </button>
+      <span class="bg-red-700 text-white text-[8px] font-bold tracking-[0.22em] uppercase px-2 py-0.5">
+        INDUSTRY SPOTLIGHT
+      </span>
+      <h3 class="font-serifDisplay text-2xl sm:text-3xl font-semibold text-slate-900 mt-3 leading-tight">
+        How Couture PR &amp; Modern Bridal Houses Redefined Red-Carpet Dressing
+      </h3>
+      <p class="text-[10px] tracking-[0.2em] uppercase text-slate-400 mt-2">
+        Mumbai &bull; New Delhi &bull; International Fashion Press
+      </p>
+      <div class="mt-4 space-y-3 text-xs leading-relaxed text-slate-600">
+        <p>
+          In an era where luxury bridal and red-carpet moments travel globally within seconds, strategic celebrity sourcing has become the cornerstone of couture maison storytelling.
+        </p>
+        <p>
+          Our studio curates bespoke archival pulls, custom bridal commissions, and high-impact editorial placements—connecting India's finest heritage artisans with leading cinema icons and international fashion titles.
+        </p>
+      </div>
+      <div class="mt-6 pt-4 border-t border-slate-100 flex justify-end">
+        <button
+          type="button"
+          onclick="closePressArticleModal()"
+          class="px-5 py-2 bg-slateNavy text-white text-[10px] tracking-[0.25em] uppercase rounded-sm hover:bg-slateNavyDeep transition-colors"
+        >
+          Back to Showcase
+        </button>
+      </div>
+    </div>
+  </div>
 
-            const heightVh = index % 2 === 0 ? 58 : 48;
-            card.style.height = heightVh + "vh";
+  <!-- INQUIRE FOR PR & SOURCING MODAL -->
+  <div
+    id="inquiryModal"
+    class="fixed inset-0 z-50 bg-slateNavyDark/90 backdrop-blur-sm hidden items-center justify-center p-4"
+  >
+    <div class="bg-slateNavyDeep border border-white/15 text-white max-w-md w-full rounded-md shadow-2xl p-6 sm:p-8 relative">
+      <button
+        id="closeInquiryBtn"
+        type="button"
+        aria-label="Close Inquiry Modal"
+        class="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white"
+      >
+        &times;
+      </button>
 
-            const floatWrapper = document.createElement("div");
-            floatWrapper.className = "float-wrapper";
+      <span class="text-[9px] tracking-[0.3em] uppercase text-silverMist/70">Private Desk</span>
+      <h3 class="font-serifDisplay text-2xl sm:text-3xl font-light tracking-wide mt-1">
+        Inquire for PR &amp; Sourcing
+      </h3>
+      <p class="text-xs text-silverMist/75 mt-1.5 font-light">
+        Submit a celebrity pull request, designer representation inquiry, or press preview brief.
+      </p>
 
-            const img = document.createElement("img");
-            img.src = src;
-            img.alt = "Creative portfolio";
+      <form id="inquiryForm" class="mt-5 space-y-4">
+        <div>
+          <label class="block text-[9px] tracking-[0.24em] uppercase text-silverMist/80 mb-1">Full Name / Stylist</label>
+          <input
+            type="text"
+            required
+            placeholder="e.g. Rhea Kapoor / Studio Name"
+            class="w-full px-3.5 py-2.5 rounded-sm bg-slateNavyDark/80 border border-white/15 text-xs text-white placeholder-silverMist/40 focus:outline-none focus:border-white"
+          />
+        </div>
+        <div>
+          <label class="block text-[9px] tracking-[0.24em] uppercase text-silverMist/80 mb-1">Email Address</label>
+          <input
+            type="email"
+            required
+            placeholder="desk@maisoncouture.com"
+            class="w-full px-3.5 py-2.5 rounded-sm bg-slateNavyDark/80 border border-white/15 text-xs text-white placeholder-silverMist/40 focus:outline-none focus:border-white"
+          />
+        </div>
+        <div>
+          <label class="block text-[9px] tracking-[0.24em] uppercase text-silverMist/80 mb-1">Service Category</label>
+          <select
+            class="w-full px-3.5 py-2.5 rounded-sm bg-slateNavyDark/80 border border-white/15 text-xs text-white focus:outline-none focus:border-white"
+          >
+            <option>Celebrity Sourcing &amp; Red Carpet Pull</option>
+            <option>Designer Brand Representation</option>
+            <option>Bridal Couture Editorial &amp; Cover</option>
+            <option>Press &amp; Publicist Consultation</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[9px] tracking-[0.24em] uppercase text-silverMist/80 mb-1">Brief &amp; Timeline</label>
+          <textarea
+            rows="3"
+            required
+            placeholder="Event date, publication, or campaign deliverables..."
+            class="w-full px-3.5 py-2.5 rounded-sm bg-slateNavyDark/80 border border-white/15 text-xs text-white placeholder-silverMist/40 focus:outline-none focus:border-white"
+          ></textarea>
+        </div>
+        <button
+          type="submit"
+          class="w-full py-3 rounded-sm bg-white text-slateNavy text-[10px] font-semibold tracking-[0.28em] uppercase hover:bg-silverMist transition-colors"
+        >
+          Transmit Brief
+        </button>
+      </form>
 
-            floatWrapper.appendChild(img);
-            card.appendChild(floatWrapper);
-            track.appendChild(card);
-        });
+      <div id="inquirySuccessMsg" class="hidden mt-5 p-4 rounded-sm bg-emerald-500/15 border border-emerald-400/30 text-center">
+        <p class="font-serifDisplay text-xl text-white">Brief Received</p>
+        <p class="text-[11px] text-silverMist mt-1">
+          Our senior celebrity publicist desk will respond within 24 hours.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. IMAGE FALLBACK HANDLER (SVG DATA URI)
+    // =========================================================
+    function createEditorialFallbackSVG(label) {
+      const safeLabel = (label || 'COUTURE EDITORIAL').replace(/[<>&'"]/g, '');
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800" viewBox="0 0 600 800">
+        <defs>
+          <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#233f54"/>
+            <stop offset="100%" stop-color="#132431"/>
+          </linearGradient>
+        </defs>
+        <rect width="600" height="800" fill="url(#g)"/>
+        <rect x="28" y="28" width="544" height="744" fill="none" stroke="#4da6ff" stroke-opacity="0.3" stroke-width="1"/>
+        <text x="300" y="385" fill="#FFFFFF" font-family="Georgia, serif" font-size="38" letter-spacing="8" text-anchor="middle">PR</text>
+        <text x="300" y="425" fill="#CBD5E1" font-family="sans-serif" font-size="11" letter-spacing="4" text-anchor="middle">${safeLabel.toUpperCase()}</text>
+      </svg>`;
+      return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
     }
-}
 
-createImages("leftTrack", false);
-createImages("rightTrack", true);
+    function applyImageFallback(img) {
+      if (!img || img.dataset.fallbackApplied) return;
+      img.dataset.fallbackApplied = 'true';
+      img.src = createEditorialFallbackSVG(img.dataset.fallback || img.alt);
+    }
 
-// Duplicate Text Track for Seamless Infinite Loop
-const textTrack = document.getElementById("textTrack");
-textTrack.innerHTML += textTrack.innerHTML;
-const textItems = [...textTrack.querySelectorAll("span")];
+    window.addEventListener(
+      'error',
+      function (event) {
+        if (event.target && event.target.tagName === 'IMG') {
+          applyImageFallback(event.target);
+        }
+      },
+      true
+    );
 
-const section = document.querySelector(".slider-section");
-const leftTrack = document.getElementById("leftTrack");
-const rightTrack = document.getElementById("rightTrack");
+    // =========================================================
+    // 2. WEBGL FLUID / LIQUID RIPPLE BACKGROUND (#233f54 + #4da6ff)
+    // =========================================================
+    (function initFluidBackground() {
+      const canvas = document.getElementById('fluidCanvas');
+      if (!canvas) return;
+      const gl = canvas.getContext('webgl', { alpha: true, antialias: false });
+      if (!gl) return;
 
-// Custom Cursor Elements
-const customCursor = document.getElementById("customCursor");
-const cursorDot = document.getElementById("cursorDot");
-const cursorRing = document.getElementById("cursorRing");
+      const vertexShaderSource = `
+        attribute vec2 a_pos;
+        void main() {
+          gl_Position = vec4(a_pos, 0.0, 1.0);
+        }
+      `;
 
-let mouseX = window.innerWidth / 2;
-let mouseY = window.innerHeight / 2;
-let ringX = mouseX;
-let ringY = mouseY;
+      const fragmentShaderSource = `
+        precision mediump float;
+        uniform vec2 u_res;
+        uniform float u_time;
+        uniform vec2 u_pointer;
+        uniform float u_pointerVel;
 
-window.addEventListener("mousemove", (e) => {
-    mouseX = e.clientX;
-    mouseY = e.clientY;
-    customCursor.style.opacity = "1";
+        float hash(vec2 p) {
+          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+        }
 
-    cursorDot.style.left = mouseX + "px";
-    cursorDot.style.top = mouseY + "px";
+        float noise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          vec2 u = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
+            mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+            u.y
+          );
+        }
 
-    const overCard = e.target.closest(".image-card");
-    customCursor.classList.toggle("is-hovering", Boolean(overCard));
-});
+        float fbm(vec2 p) {
+          float v = 0.0;
+          float amp = 0.5;
+          mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+          for (int i = 0; i < 4; i++) {
+            v += amp * noise(p);
+            p = rot * p * 2.05 + vec2(1.7, 9.2);
+            amp *= 0.5;
+          }
+          return v;
+        }
 
-document.addEventListener("mouseleave", () => {
-    customCursor.style.opacity = "0";
-});
+        void main() {
+          vec2 uv = gl_FragCoord.xy / u_res.xy;
+          vec2 aspect = vec2(u_res.x / max(u_res.y, 1.0), 1.0);
+          vec2 p = uv * aspect;
+          vec2 ptr = u_pointer * aspect;
 
-function animateCursor() {
-    ringX += (mouseX - ringX) * 0.15;
-    ringY += (mouseY - ringY) * 0.15;
+          float d = length(p - ptr);
+          float ripple = sin(d * 18.0 - u_time * 3.2) * exp(-d * 3.4) * (0.035 + u_pointerVel * 0.04);
+          vec2 dir = normalize(p - ptr + vec2(0.0001));
+          vec2 warped = p * 1.9 + dir * ripple;
 
-    cursorRing.style.left = ringX + "px";
-    cursorRing.style.top = ringY + "px";
+          float n1 = fbm(warped + vec2(u_time * 0.08, -u_time * 0.06));
+          float n2 = fbm(warped * 1.4 - vec2(n1 * 0.9, u_time * 0.05));
+          float fluid = smoothstep(0.28, 0.85, n2);
 
-    requestAnimationFrame(animateCursor);
-}
-animateCursor();
+          vec3 baseNavy = vec3(0.137, 0.247, 0.329);     // #233f54
+          vec3 deepSlate = vec3(0.090, 0.168, 0.231);    // subtle depth trough
+          vec3 azureAccent = vec3(0.302, 0.651, 1.0);    // #4da6ff
 
-// Slider State
-let currentScroll = 0;
-let targetScroll = 0;
-let cycleHeight = 0;
-let textWidth = 0;
-let animationFrame = null;
+          vec3 col = mix(deepSlate, baseNavy, fluid);
+          float glowMask = smoothstep(0.58, 0.95, n1 * n2 + exp(-d * 4.2) * 0.22);
+          col = mix(col, azureAccent, glowMask * 0.16);
 
-function calculateDimensions() {
-    const firstSet = [...leftTrack.children].slice(0, images.length);
-    const gap = parseFloat(getComputedStyle(leftTrack).gap) || 18;
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `;
 
-    cycleHeight = firstSet.reduce(
-        (total, card) => total + card.offsetHeight,
-        0
-    ) + (images.length * gap);
+      function compileShader(type, source) {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        return shader;
+      }
 
-    textWidth = textTrack.scrollWidth / 2;
-}
+      const vs = compileShader(gl.VERTEX_SHADER, vertexShaderSource);
+      const fs = compileShader(gl.FRAGMENT_SHADER, fragmentShaderSource);
+      const program = gl.createProgram();
+      gl.attachShader(program, vs);
+      gl.attachShader(program, fs);
+      gl.linkProgram(program);
+      gl.useProgram(program);
 
-// Center me chhota (shrink) + Right/Left edge par bada + Floating wave
-function updateTextPerspective(time = 0) {
-    const screenCenter = window.innerWidth / 2;
-    const minScale = 0.42;
-    const maxScale = 1.35;
-    const baselineTilt = -4;
+      const quadBuffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
 
-    textItems.forEach((span, idx) => {
-        const rect = span.getBoundingClientRect();
+      const posLoc = gl.getAttribLocation(program, 'a_pos');
+      gl.enableVertexAttribArray(posLoc);
+      gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+      const resLoc = gl.getUniformLocation(program, 'u_res');
+      const timeLoc = gl.getUniformLocation(program, 'u_time');
+      const ptrLoc = gl.getUniformLocation(program, 'u_pointer');
+      const velLoc = gl.getUniformLocation(program, 'u_pointerVel');
+
+      let targetPtrX = 0.5;
+      let targetPtrY = 0.5;
+      let smoothPtrX = 0.5;
+      let smoothPtrY = 0.5;
+      let lastPtrX = 0.5;
+      let lastPtrY = 0.5;
+      let vel = 0;
+
+      function updatePointerCoords(clientX, clientY) {
+        targetPtrX = clientX / Math.max(window.innerWidth, 1);
+        targetPtrY = 1.0 - clientY / Math.max(window.innerHeight, 1);
+      }
+
+      window.addEventListener('mousemove', (e) => updatePointerCoords(e.clientX, e.clientY), { passive: true });
+      window.addEventListener(
+        'touchmove',
+        (e) => {
+          if (e.touches && e.touches[0]) {
+            updatePointerCoords(e.touches[0].clientX, e.touches[0].clientY);
+          }
+        },
+        { passive: true }
+      );
+
+      function resizeFluid() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        canvas.width = Math.floor(window.innerWidth * dpr);
+        canvas.height = Math.floor(window.innerHeight * dpr);
+        gl.viewport(0, 0, canvas.width, canvas.height);
+      }
+
+      resizeFluid();
+      window.addEventListener('resize', resizeFluid);
+
+      const startTime = performance.now();
+      function renderFluid(now) {
+        smoothPtrX += (targetPtrX - smoothPtrX) * 0.07;
+        smoothPtrY += (targetPtrY - smoothPtrY) * 0.07;
+
+        const moveDist = Math.hypot(smoothPtrX - lastPtrX, smoothPtrY - lastPtrY);
+        vel = Math.min(1.0, vel * 0.9 + moveDist * 14.0);
+        lastPtrX = smoothPtrX;
+        lastPtrY = smoothPtrY;
+
+        gl.uniform2f(resLoc, canvas.width, canvas.height);
+        gl.uniform1f(timeLoc, (now - startTime) * 0.001);
+        gl.uniform2f(ptrLoc, smoothPtrX, smoothPtrY);
+        gl.uniform1f(velLoc, vel);
+
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+        requestAnimationFrame(renderFluid);
+      }
+
+      requestAnimationFrame(renderFluid);
+    })();
+
+    // =========================================================
+    // 3. CUSTOM DUAL-RING CURSOR
+    // =========================================================
+    const customCursor = document.getElementById('customCursor');
+    const cursorDot = document.getElementById('cursorDot');
+    const cursorRing = document.getElementById('cursorRing');
+
+    let mouseX = window.innerWidth / 2;
+    let mouseY = window.innerHeight / 2;
+    let ringX = mouseX;
+    let ringY = mouseY;
+
+    window.addEventListener('mousemove', (e) => {
+      mouseX = e.clientX;
+      mouseY = e.clientY;
+      customCursor.style.opacity = '1';
+
+      cursorDot.style.left = mouseX + 'px';
+      cursorDot.style.top = mouseY + 'px';
+
+      const interactiveHit = e.target.closest('a, button, .image-card, .group, .pr-word-trigger, input, select, textarea');
+      customCursor.classList.toggle('is-hovering', Boolean(interactiveHit));
+    });
+
+    document.addEventListener('mouseleave', () => {
+      customCursor.style.opacity = '0';
+    });
+
+    function animateCursor() {
+      ringX += (mouseX - ringX) * 0.15;
+      ringY += (mouseY - ringY) * 0.15;
+
+      cursorRing.style.left = ringX + 'px';
+      cursorRing.style.top = ringY + 'px';
+
+      requestAnimationFrame(animateCursor);
+    }
+    animateCursor();
+
+    // =========================================================
+    // 4. HOME PAGE (#home) KINETIC SLIDER DATA & ENGINE
+    // =========================================================
+    const HOME_IMAGES = [
+      'https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?auto=format&fit=crop&w=900&q=85',
+      'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=900&q=85',
+      'https://images.unsplash.com/photo-1583391733956-6c78276477e2?auto=format&fit=crop&w=900&q=85',
+      'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=900&q=85',
+      'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=900&q=85',
+      'https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=900&q=85',
+      'https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=900&q=85',
+      'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=900&q=85',
+      'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=900&q=85',
+    ];
+
+    function createHomeImages(trackId, reverse = false) {
+      const track = document.getElementById(trackId);
+      if (!track) return;
+      track.innerHTML = '';
+      const imageList = reverse ? [...HOME_IMAGES].reverse() : [...HOME_IMAGES];
+
+      for (let repeat = 0; repeat < 3; repeat++) {
+        imageList.forEach((src, index) => {
+          const card = document.createElement('div');
+          card.className = 'image-card';
+
+          const isAbove = (index + (reverse ? 1 : 0)) % 2 === 0;
+          card.classList.add(isAbove ? 'above-text' : 'behind-text');
+
+          const heightVh = index % 2 === 0 ? 58 : 48;
+          card.style.height = heightVh + 'vh';
+
+          const floatWrapper = document.createElement('div');
+          floatWrapper.className = 'float-wrapper';
+
+          const img = document.createElement('img');
+          img.src = src;
+          img.alt = 'Creative portfolio';
+          img.dataset.fallback = 'Creative Portfolio';
+
+          floatWrapper.appendChild(img);
+          card.appendChild(floatWrapper);
+          track.appendChild(card);
+        });
+      }
+    }
+
+    createHomeImages('leftTrack', false);
+    createHomeImages('rightTrack', true);
+
+    const textTrack = document.getElementById('textTrack');
+    textTrack.innerHTML += textTrack.innerHTML;
+    const textItems = [...textTrack.querySelectorAll('span, button')];
+
+    const homeSection = document.getElementById('homeSliderSection');
+    const leftTrack = document.getElementById('leftTrack');
+    const rightTrack = document.getElementById('rightTrack');
+
+    let currentScroll = 0;
+    let targetScroll = 0;
+    let cycleHeight = 0;
+    let textWidth = 0;
+    let homeAnimationFrame = null;
+
+    function calculateHomeDimensions() {
+      const firstSet = [...leftTrack.children].slice(0, HOME_IMAGES.length);
+      const gap = parseFloat(getComputedStyle(leftTrack).gap) || 18;
+
+      cycleHeight =
+        firstSet.reduce((total, card) => total + card.offsetHeight, 0) +
+        HOME_IMAGES.length * gap;
+
+      textWidth = textTrack.scrollWidth / 2;
+    }
+
+    function updateTextPerspective(time = 0) {
+      const screenCenter = window.innerWidth / 2;
+      const minScale = 0.42;
+      const maxScale = 1.35;
+      const baselineTilt = -4;
+
+      textItems.forEach((el, idx) => {
+        const rect = el.getBoundingClientRect();
         const wordCenter = rect.left + rect.width / 2;
 
-        const normalized = Math.min(Math.abs(wordCenter - screenCenter) / screenCenter, 1);
+        const normalized = Math.min(Math.abs(wordCenter - screenCenter) / Math.max(screenCenter, 1), 1);
         const eased = Math.pow(normalized, 1.25);
         const scale = minScale + (maxScale - minScale) * eased;
 
         const floatY = Math.sin(time * 0.0022 + idx * 1.1) * 8;
 
-        span.style.transform = `translateY(${floatY.toFixed(2)}px) rotate(${baselineTilt}deg) scale(${scale.toFixed(3)})`;
-    });
-}
-
-window.addEventListener("load", () => {
-    calculateDimensions();
-    renderFrame(performance.now());
-});
-
-window.addEventListener("resize", () => {
-    calculateDimensions();
-    renderFrame(performance.now());
-});
-
-section.addEventListener("wheel", (e) => {
-    e.preventDefault();
-    if (!cycleHeight || !textWidth) calculateDimensions();
-
-    targetScroll += e.deltaY * 1.1;
-
-    if (!animationFrame) {
-        animationFrame = requestAnimationFrame(animateSlider);
+        el.style.transform = `translateY(${floatY.toFixed(2)}px) rotate(${baselineTilt}deg) scale(${scale.toFixed(3)})`;
+      });
     }
-}, { passive: false });
 
-let touchStartY = 0;
-section.addEventListener("touchstart", (e) => {
-    touchStartY = e.touches[0].clientY;
-}, { passive: true });
+    function renderHomeFrame(time = 0) {
+      if (!cycleHeight || !textWidth) calculateHomeDimensions();
+      if (!cycleHeight || !textWidth) return;
 
-section.addEventListener("touchmove", (e) => {
-    const deltaY = touchStartY - e.touches[0].clientY;
-    touchStartY = e.touches[0].clientY;
-    targetScroll += deltaY * 1.8;
+      const leftPos = (((currentScroll + 120) % cycleHeight) + cycleHeight) % cycleHeight;
+      leftTrack.style.transform = `translateY(${-leftPos}px)`;
 
-    if (!animationFrame) {
-        animationFrame = requestAnimationFrame(animateSlider);
+      const rightPos = ((currentScroll % cycleHeight) + cycleHeight) % cycleHeight;
+      rightTrack.style.transform = `translateY(${-cycleHeight + rightPos}px)`;
+
+      const textPos = (((currentScroll * 0.9) % textWidth) + textWidth) % textWidth;
+      textTrack.style.transform = `translateX(${-textPos}px)`;
+
+      updateTextPerspective(time);
     }
-}, { passive: true });
 
-function renderFrame(time = 0) {
-    if (!cycleHeight || !textWidth) return;
+    function animateHomeSlider(time) {
+      currentScroll += (targetScroll - currentScroll) * 0.1;
+      renderHomeFrame(time);
 
-    const leftPos = (((currentScroll + 120) % cycleHeight) + cycleHeight) % cycleHeight;
-    leftTrack.style.transform = `translateY(${-leftPos}px)`;
-
-    const rightPos = ((currentScroll % cycleHeight) + cycleHeight) % cycleHeight;
-    rightTrack.style.transform = `translateY(${-cycleHeight + rightPos}px)`;
-
-    const textPos = (((currentScroll * 0.9) % textWidth) + textWidth) % textWidth;
-    textTrack.style.transform = `translateX(${-textPos}px)`;
-
-    updateTextPerspective(time);
-}
-
-function animateSlider(time) {
-    currentScroll += (targetScroll - currentScroll) * 0.1;
-    renderFrame(time);
-
-    if (Math.abs(targetScroll - currentScroll) > 0.1) {
-        animationFrame = requestAnimationFrame(animateSlider);
-    } else {
+      if (Math.abs(targetScroll - currentScroll) > 0.1) {
+        homeAnimationFrame = requestAnimationFrame(animateHomeSlider);
+      } else {
         currentScroll = targetScroll;
-        renderFrame(time);
-        animationFrame = null;
+        renderHomeFrame(time);
+        homeAnimationFrame = null;
+      }
     }
-}
 
-function idleTextFloat(time) {
-    if (!animationFrame) {
-        updateTextPerspective(time);
+    function idleTextFloat(time) {
+      if (getCurrentRoute() === 'home') {
+        if (!homeAnimationFrame) {
+          updateTextPerspective(time);
+        }
+      }
+      requestAnimationFrame(idleTextFloat);
     }
-    requestAnimationFrame(idleTextFloat);
-}
-requestAnimationFrame(idleTextFloat);
-</script>
 
+    window.addEventListener('load', () => {
+      calculateHomeDimensions();
+      renderHomeFrame(performance.now());
+      requestAnimationFrame(idleTextFloat);
+    });
+
+    window.addEventListener('resize', () => {
+      calculateHomeDimensions();
+      renderHomeFrame(performance.now());
+    });
+
+    homeSection.addEventListener(
+      'wheel',
+      (e) => {
+        if (getCurrentRoute() !== 'home') return;
+        e.preventDefault();
+        if (!cycleHeight || !textWidth) calculateHomeDimensions();
+
+        targetScroll += e.deltaY * 1.1;
+
+        if (!homeAnimationFrame) {
+          homeAnimationFrame = requestAnimationFrame(animateHomeSlider);
+        }
+      },
+      { passive: false }
+    );
+
+    let touchStartY = 0;
+    homeSection.addEventListener(
+      'touchstart',
+      (e) => {
+        touchStartY = e.touches[0].clientY;
+      },
+      { passive: true }
+    );
+
+    homeSection.addEventListener(
+      'touchmove',
+      (e) => {
+        if (getCurrentRoute() !== 'home') return;
+        const deltaY = touchStartY - e.touches[0].clientY;
+        touchStartY = e.touches[0].clientY;
+        targetScroll += deltaY * 1.8;
+
+        if (!homeAnimationFrame) {
+          homeAnimationFrame = requestAnimationFrame(animateHomeSlider);
+        }
+      },
+      { passive: true }
+    );
+
+    // Clicking "PR" in Home kinetic marquee navigates directly to #pr
+    document.querySelectorAll('.pr-word-trigger').forEach((btn) => {
+      btn.addEventListener('click', () => navigateToRoute('pr'));
+    });
+
+    // =========================================================
+    // 5. PR PAGE (#pr) DATA & INFINITE CAROUSELS / PORTFOLIO
+    // =========================================================
+    const CELEBRITY_SOURCING_SLIDES = [
+      {
+        row1: [
+          {
+            url: 'https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?auto=format&fit=crop&w=900&q=85',
+            title: 'Blush Organza & Polki Bridal Portrait',
+            credit: 'Celebrity Editorial Sourcing • Mumbai',
+            badge: 'ARCHIVE',
+          },
+          {
+            url: 'https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=900&q=85',
+            title: 'Royal Heritage Couture Ensemble',
+            credit: 'Festival Campaign & Red Carpet Placement',
+          },
+        ],
+        row2: [
+          {
+            url: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=900&q=85',
+            title: 'Crimson Fragrance & Velvet Gown',
+            credit: 'Global Beauty & Couture Ambassadorship',
+            tall: true,
+          },
+          {
+            url: 'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=900&q=85',
+            title: 'Noir Metallic Embroidered Silhouette',
+            credit: 'Studio Cover Shoot • Harper’s Bazaar',
+            tall: false,
+          },
+        ],
+      },
+      {
+        row1: [
+          {
+            url: 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=900&q=85',
+            title: 'Vermilion Zardozi Bridal Couture',
+            credit: 'Bridal Cover Placement • New Delhi',
+            badge: 'COVER',
+          },
+          {
+            url: 'https://images.unsplash.com/photo-1583391733956-6c78276477e2?auto=format&fit=crop&w=900&q=85',
+            title: 'Ivory & Gold Royal Wedding Procession',
+            credit: 'Bespoke Couture House Campaign',
+          },
+        ],
+        row2: [
+          {
+            url: 'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=900&q=85',
+            title: 'Saffron Silk & Temple Gold Jewelry',
+            credit: 'Festive Red Carpet Sourcing',
+            tall: true,
+          },
+          {
+            url: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=900&q=85',
+            title: 'Contemporary Indo-Western Drape',
+            credit: 'Editorial Feature • Vogue India',
+            tall: false,
+          },
+        ],
+      },
+      {
+        row1: [
+          {
+            url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=900&q=85',
+            title: 'Gilded Chanderi & Kundan Portrait',
+            credit: 'Celebrity Stylist Pull • Cannes',
+            badge: 'VIP PULL',
+          },
+          {
+            url: 'https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=900&q=85',
+            title: 'Sculpted Crimson Tulle Couture',
+            credit: 'Award Night Red Carpet Dressing',
+          },
+        ],
+        row2: [
+          {
+            url: 'https://images.unsplash.com/photo-1488426862026-3ee34a7d66df?auto=format&fit=crop&w=900&q=85',
+            title: 'Heirloom Jadau & Crimson Dupatta',
+            credit: 'Heritage Jewelry & Couture Tie-Up',
+            tall: true,
+          },
+          {
+            url: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=900&q=85',
+            title: 'Pastel Chikankari & Emerald Drop',
+            credit: 'Intimate Bridal Lookbook',
+            tall: false,
+          },
+        ],
+      },
+      {
+        row1: [
+          {
+            url: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=900&q=85',
+            title: 'Marigold Halter Couture Silhouette',
+            credit: 'Sangeet & Festive Press Preview',
+            badge: 'LOOKBOOK',
+          },
+          {
+            url: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=900&q=85',
+            title: 'Handloom Indigo & Mirrorwork Jacket',
+            credit: 'Sustainable Luxury Capsule PR',
+          },
+        ],
+        row2: [
+          {
+            url: 'https://images.unsplash.com/photo-1502823403499-6ccfcf4fb453?auto=format&fit=crop&w=900&q=85',
+            title: 'Midnight Velvet & Antique Zari',
+            credit: 'Winter Couture Week Finale',
+            tall: true,
+          },
+          {
+            url: 'https://images.unsplash.com/photo-1524250502761-1ac6f2e30d43?auto=format&fit=crop&w=900&q=85',
+            title: 'Scarlet Structured Cape Gown',
+            credit: 'International Film Premiere',
+            tall: false,
+          },
+        ],
+      },
+      {
+        row1: [
+          {
+            url: 'https://images.unsplash.com/photo-1521119989659-a83eee488004?auto=format&fit=crop&w=900&q=85',
+            title: 'Royal Sherwani & Bridal Couture Duo',
+            credit: 'Luxury Wedding Campaign',
+            badge: 'CAMPAIGN',
+          },
+          {
+            url: 'https://images.unsplash.com/photo-1554151228-14d9def656e4?auto=format&fit=crop&w=900&q=85',
+            title: 'Jewel-Toned Banarasi Brocade',
+            credit: 'Artisan Heritage Showcase',
+          },
+        ],
+        row2: [
+          {
+            url: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=900&q=85',
+            title: 'Bespoke Bandhgala & Silk Stole',
+            credit: 'Menswear Red Carpet Sourcing',
+            tall: true,
+          },
+          {
+            url: 'https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=900&q=85',
+            title: 'Gilded Floral Lehenga Editorial',
+            credit: 'Cover Story • Elle India',
+            tall: false,
+          },
+        ],
+      },
+    ];
+
+    const PORTFOLIO_ITEMS = [
+      { url: 'https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?auto=format&fit=crop&w=700&q=85', title: 'Saffron Mirrorwork Lehenga', credit: 'Styled for Filmfare Glamour Awards' },
+      { url: 'https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=700&q=85', title: 'Crimson Ruffled Organza Gown', credit: 'Cannes Red Carpet Couture Pull' },
+      { url: 'https://images.unsplash.com/photo-1583391733956-6c78276477e2?auto=format&fit=crop&w=700&q=85', title: 'Ochre Silk & Embroidered Cape', credit: 'Couture Week Front Row' },
+      { url: 'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=700&q=85', title: 'Noir Bandhgala & Zari Dupatta', credit: 'Heritage Menswear & Womenswear Edit' },
+      { url: 'https://images.unsplash.com/photo-1524250502761-1ac6f2e30d43?auto=format&fit=crop&w=700&q=85', title: 'Magenta Tulle Couture Silhouette', credit: 'Vogue Beauty Awards Placement' },
+      { url: 'https://images.unsplash.com/photo-1488426862026-3ee34a7d66df?auto=format&fit=crop&w=700&q=85', title: 'Scarlet Sheer Sequined Saree', credit: 'Festive Gala Appearance' },
+      { url: 'https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=700&q=85', title: 'Ruby Bridal Choker & Kundan Set', credit: 'Bridal Couture Campaign' },
+      { url: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=700&q=85', title: 'Ivory Chikankari & Emerald Polki', credit: 'Royal Palace Editorial' },
+      { url: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=700&q=85', title: 'Marigold Halter Neck Silk Top', credit: 'Haldi & Daytime Couture Edit' },
+      { url: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=700&q=85', title: 'Blush Ombre Embroidered Anarkali', credit: 'Grand Staircase Lookbook' },
+      { url: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=700&q=85', title: 'Indigo Handloom Belted Blazer', credit: 'Resort & Craft Revival Capsule' },
+      { url: 'https://images.unsplash.com/photo-1502823403499-6ccfcf4fb453?auto=format&fit=crop&w=700&q=85', title: 'Midnight Sequined Backless Choli', credit: 'Cocktail Couture Showcase' },
+      { url: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=700&q=85', title: 'Vermilion Sculpted Plunge Gown', credit: 'International Red Carpet' },
+      { url: 'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=700&q=85', title: 'Onyx & Gold Zardozi Saree', credit: 'Sangeet Night Celebrity Pull' },
+      { url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=700&q=85', title: 'Emerald & Sapphire Corset Gown', credit: 'Editorial Cover Story' },
+      { url: 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=700&q=85', title: 'Royal Violet & Canary Silk Lehenga', credit: 'Festive Magazine Spread' },
+      { url: 'https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=700&q=85', title: 'Pastel Floral Appliqué Couture', credit: 'Couture Salon Presentation' },
+      { url: 'https://images.unsplash.com/photo-1554151228-14d9def656e4?auto=format&fit=crop&w=700&q=85', title: 'Champagne Tissue & Pearl Drape', credit: 'Timeless Icons Campaign' },
+      { url: 'https://images.unsplash.com/photo-1521119989659-a83eee488004?auto=format&fit=crop&w=700&q=85', title: 'Multi-Hued Resham Bridal Blouse', credit: 'Harper’s Bazaar Bride Feature' },
+      { url: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=700&q=85', title: 'Antique Maang Tikka & Ivory Silk', credit: 'Royal Heritage Jewelry PR' },
+    ];
+
+    const LOOKBOOK_SHEETS = [
+      {
+        type: 'editorial',
+        url: 'https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=600&q=85',
+        tag: 'VOGUE LOOKBOOK',
+        title: 'Crimson Couture Capsule',
+        caption: 'Runway to Red Carpet • Autumn/Winter',
+      },
+      {
+        type: 'flatlay',
+        images: [
+          'https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?auto=format&fit=crop&w=400&q=80',
+          'https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=400&q=80',
+          'https://images.unsplash.com/photo-1583391733956-6c78276477e2?auto=format&fit=crop&w=400&q=80',
+          'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=400&q=80',
+        ],
+        tag: 'STYLIST BOARD 01',
+        title: 'Festive & Resort Trousseau',
+        caption: '18 Curated Archive Silhouettes',
+      },
+      {
+        type: 'editorial',
+        url: 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=600&q=85',
+        tag: 'BRIDAL CAMPAIGN',
+        title: 'Sindoor & Zardozi Collection',
+        caption: 'National Print & Digital Rollout',
+      },
+      {
+        type: 'flatlay',
+        images: [
+          'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=400&q=80',
+          'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=400&q=80',
+          'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=400&q=80',
+          'https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=400&q=80',
+        ],
+        tag: 'PRESS TEAR-SHEET',
+        title: 'Red Carpet Celebrity Pulls',
+        caption: 'Elle • Grazia • Femina Features',
+      },
+      {
+        type: 'editorial',
+        url: 'https://images.unsplash.com/photo-1488426862026-3ee34a7d66df?auto=format&fit=crop&w=600&q=85',
+        tag: 'HERITAGE EDIT',
+        title: 'Royal Looms & Polki',
+        caption: 'Luxury Maison Brand Positioning',
+      },
+      {
+        type: 'flatlay',
+        images: [
+          'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80',
+          'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=400&q=80',
+          'https://images.unsplash.com/photo-1502823403499-6ccfcf4fb453?auto=format&fit=crop&w=400&q=80',
+          'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=400&q=80',
+        ],
+        tag: 'LOOKBOOK INDEX',
+        title: 'Couture Week Preview',
+        caption: 'VIP Buyer & Stylist Dossier',
+      },
+    ];
+
+    const PUBLICISTS_LIST = [
+      { url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=85', name: 'Ananya Sharma', role: 'Senior Celebrity Publicist' },
+      { url: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=600&q=85', name: 'Meera Malhotra', role: 'Editorial & Cover Director' },
+      { url: 'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=600&q=85', name: 'Kavya Nair', role: 'Bridal Couture Relations' },
+      { url: 'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=600&q=85', name: 'Tara Singhania', role: 'VIP Red Carpet Sourcing' },
+      { url: 'https://images.unsplash.com/photo-1583391733956-6c78276477e2?auto=format&fit=crop&w=600&q=85', name: 'Couture Bridal Unit', role: 'Campaign & Runway Press' },
+      { url: 'https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?auto=format&fit=crop&w=600&q=85', name: 'Rhea Deshmukh', role: 'Luxury Brand Partnerships' },
+      { url: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=600&q=85', name: 'Zoya Merchant', role: 'International Press Desk' },
+      { url: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=600&q=85', name: 'Nandini Rao', role: 'Stylist & Talent Liaison' },
+    ];
+
+    const CLIENTS_LIST = [
+      { url: 'https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=600&q=85', name: 'Atelier Zardozi', role: 'Bridal Couture House' },
+      { url: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=600&q=85', name: 'Maison Vermilion', role: 'Luxury Eveningwear' },
+      { url: 'https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=600&q=85', name: 'Surya & Looms', role: 'Heritage Handloom Couture' },
+      { url: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=600&q=85', name: 'Aarav Rathore', role: 'Bespoke Menswear Atelier' },
+      { url: 'https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=600&q=85', name: 'Kundan & Jadau', role: 'Fine Royal Jewelry' },
+      { url: 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=600&q=85', name: 'Devi Couture', role: 'Flagship Bridal Salon' },
+      { url: 'https://images.unsplash.com/photo-1488426862026-3ee34a7d66df?auto=format&fit=crop&w=600&q=85', name: 'Noor Silk House', role: 'Banarasi Textile Maison' },
+    ];
+
+    let lightboxGallery = [];
+    let currentLightboxIdx = 0;
+    let currentSourcingSlide = 0;
+    let sourcingAutoTimer = null;
+    let isSourcingPaused = false;
+
+    function renderSourcingSlide(slideIndex, animateFade = false) {
+      currentSourcingSlide =
+        ((slideIndex % CELEBRITY_SOURCING_SLIDES.length) + CELEBRITY_SOURCING_SLIDES.length) %
+        CELEBRITY_SOURCING_SLIDES.length;
+      const slide = CELEBRITY_SOURCING_SLIDES[currentSourcingSlide];
+      const showcase = document.getElementById('celebrityShowcase');
+      const row1 = document.getElementById('sourcingRow1');
+      const row2 = document.getElementById('sourcingRow2');
+
+      const applyContent = () => {
+        row1.innerHTML = slide.row1
+          .map(
+            (item) => `
+            <div
+              class="group relative aspect-[4/4.3] rounded-sm overflow-hidden shadow-xl cursor-pointer bg-slateNavyDark animate-editorial"
+              onclick="openLightboxByUrl('${item.url}', '${item.title.replace(/'/g, "\\'")}', '${item.credit.replace(/'/g, "\\'")}')"
+            >
+              <img
+                src="${item.url}"
+                alt="${item.title}"
+                class="w-full h-full object-cover object-top editorial-zoom"
+                data-fallback="${item.title}"
+              />
+              ${
+                item.badge
+                  ? `<span class="absolute bottom-3 left-3 px-2.5 py-0.5 rounded-full bg-black/55 backdrop-blur-sm border border-white/25 text-[8px] tracking-[0.22em] uppercase text-white">${item.badge}</span>`
+                  : ''
+              }
+              <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-4">
+                <p class="font-serifDisplay text-lg text-white leading-tight">${item.title}</p>
+                <p class="text-[9px] tracking-[0.2em] uppercase text-silverMist mt-0.5">${item.credit}</p>
+              </div>
+            </div>
+          `
+          )
+          .join('');
+
+        row2.innerHTML = slide.row2
+          .map(
+            (item) => `
+            <div
+              class="group relative ${
+                item.tall ? 'aspect-[3/4.1]' : 'aspect-[4/3.6]'
+              } rounded-sm overflow-hidden shadow-xl cursor-pointer bg-slateNavyDark animate-editorial"
+              onclick="openLightboxByUrl('${item.url}', '${item.title.replace(/'/g, "\\'")}', '${item.credit.replace(/'/g, "\\'")}')"
+            >
+              <img
+                src="${item.url}"
+                alt="${item.title}"
+                class="w-full h-full object-cover object-top editorial-zoom"
+                data-fallback="${item.title}"
+              />
+              <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-4">
+                <p class="font-serifDisplay text-lg text-white leading-tight">${item.title}</p>
+                <p class="text-[9px] tracking-[0.2em] uppercase text-silverMist mt-0.5">${item.credit}</p>
+              </div>
+            </div>
+          `
+          )
+          .join('');
+
+        document.querySelectorAll('.sourcing-dot').forEach((btn, idx) => {
+          btn.classList.toggle('active', idx === currentSourcingSlide);
+        });
+
+        if (showcase) showcase.style.opacity = '1';
+      };
+
+      if (animateFade && showcase) {
+        showcase.style.opacity = '0.35';
+        setTimeout(applyContent, 200);
+      } else {
+        applyContent();
+      }
+    }
+
+    function stepSourcingSlide(delta) {
+      renderSourcingSlide(currentSourcingSlide + delta, true);
+      startSourcingAutoPlay();
+    }
+
+    function startSourcingAutoPlay() {
+      stopSourcingAutoPlay();
+      sourcingAutoTimer = setInterval(() => {
+        if (
+          getCurrentRoute() === 'pr' &&
+          !isSourcingPaused &&
+          document.getElementById('lightboxModal').classList.contains('hidden')
+        ) {
+          renderSourcingSlide(currentSourcingSlide + 1, true);
+        }
+      }, 3800);
+    }
+
+    function stopSourcingAutoPlay() {
+      if (sourcingAutoTimer) {
+        clearInterval(sourcingAutoTimer);
+        sourcingAutoTimer = null;
+      }
+    }
+
+    function renderPortfolioGrid() {
+      const grid = document.getElementById('portfolioGrid');
+      if (!grid) return;
+
+      grid.innerHTML = PORTFOLIO_ITEMS.map(
+        (item, idx) => `
+        <div
+          onclick="openLightboxAtPortfolio(${idx})"
+          class="group relative aspect-[3/4] overflow-hidden cursor-pointer bg-slateNavyDark"
+        >
+          <img
+            src="${item.url}"
+            alt="${item.title}"
+            loading="lazy"
+            class="w-full h-full object-cover object-top editorial-zoom"
+            data-fallback="${item.title}"
+          />
+          <div class="absolute inset-0 bg-gradient-to-t from-slateNavyDark/85 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-3 sm:p-4">
+            <p class="font-serifDisplay text-sm sm:text-base text-white leading-tight">${item.title}</p>
+            <p class="text-[8px] tracking-[0.2em] uppercase text-silverMist mt-0.5">${item.credit}</p>
+          </div>
+        </div>
+      `
+      ).join('');
+    }
+
+    function renderLookbookStrip() {
+      const track = document.getElementById('lookbookTrack');
+      const baseMarkup = LOOKBOOK_SHEETS.map((sheet) => {
+        if (sheet.type === 'editorial') {
+          return `
+            <div
+              onclick="if(!this.closest('.infinite-strip')?.dataset.dragged) openLightboxByUrl('${sheet.url}', '${sheet.title.replace(/'/g, "\\'")}', '${sheet.caption.replace(/'/g, "\\'")}')"
+              class="group flex-none w-52 sm:w-64 bg-white text-slate-900 p-2.5 rounded-sm shadow-lg cursor-pointer transition-transform duration-300 hover:-translate-y-1"
+            >
+              <div class="aspect-[4/4.2] overflow-hidden bg-slate-100">
+                <img src="${sheet.url}" alt="${sheet.title}" draggable="false" class="w-full h-full object-cover object-top editorial-zoom" data-fallback="${sheet.title}" />
+              </div>
+              <div class="pt-2 pb-0.5 px-1">
+                <span class="text-[7px] font-semibold tracking-[0.22em] uppercase text-slateNavy">${sheet.tag}</span>
+                <p class="font-serifDisplay text-sm font-semibold text-slate-900 leading-tight mt-0.5">${sheet.title}</p>
+                <p class="text-[8px] text-slate-500 mt-0.5">${sheet.caption}</p>
+              </div>
+            </div>
+          `;
+        } else {
+          return `
+            <div
+              onclick="if(!this.closest('.infinite-strip')?.dataset.dragged) openLightboxByUrl('${sheet.images[0]}', '${sheet.title.replace(/'/g, "\\'")}', '${sheet.caption.replace(/'/g, "\\'")}')"
+              class="group flex-none w-64 sm:w-72 bg-white text-slate-900 p-2.5 rounded-sm shadow-lg cursor-pointer transition-transform duration-300 hover:-translate-y-1 flex flex-col justify-between"
+            >
+              <div class="grid grid-cols-2 gap-1.5 aspect-[4/3.6] overflow-hidden">
+                ${sheet.images
+                  .map(
+                    (imgUrl) => `
+                  <div class="overflow-hidden bg-slate-100">
+                    <img src="${imgUrl}" alt="${sheet.title}" draggable="false" class="w-full h-full object-cover object-top editorial-zoom" data-fallback="${sheet.title}" />
+                  </div>
+                `
+                  )
+                  .join('')}
+              </div>
+              <div class="pt-2 pb-0.5 px-1 border-t border-slate-100 mt-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-[7px] font-semibold tracking-[0.22em] uppercase text-red-700">${sheet.tag}</span>
+                  <span class="text-[7px] uppercase tracking-widest text-slate-400">PR ARCHIVE</span>
+                </div>
+                <p class="font-serifDisplay text-sm font-semibold text-slate-900 leading-tight mt-0.5">${sheet.title}</p>
+                <p class="text-[8px] text-slate-500">${sheet.caption}</p>
+              </div>
+            </div>
+          `;
+        }
+      }).join('');
+
+      track.innerHTML = baseMarkup + baseMarkup;
+    }
+
+    function renderPortraitStrip(trackId, items) {
+      const track = document.getElementById(trackId);
+      const baseMarkup = items
+        .map(
+          (person) => `
+          <div
+            onclick="if(!this.closest('.infinite-strip')?.dataset.dragged) openLightboxByUrl('${person.url}', '${person.name.replace(/'/g, "\\'")}', '${person.role.replace(/'/g, "\\'")}')"
+            class="group relative flex-none w-[44vw] sm:w-[24vw] md:w-[16.5vw] lg:w-[14.28vw] aspect-[3/4] overflow-hidden cursor-pointer bg-slateNavyDark"
+          >
+            <img
+              src="${person.url}"
+              alt="${person.name}"
+              draggable="false"
+              loading="lazy"
+              class="w-full h-full object-cover object-top editorial-zoom"
+              data-fallback="${person.name}"
+            />
+            <div class="absolute inset-0 bg-gradient-to-t from-slateNavyDark/90 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-3">
+              <p class="font-serifDisplay text-base text-white leading-tight">${person.name}</p>
+              <p class="text-[8px] tracking-[0.2em] uppercase text-silverMist mt-0.5">${person.role}</p>
+            </div>
+          </div>
+        `
+        )
+        .join('');
+
+      track.innerHTML = baseMarkup + baseMarkup;
+    }
+
+    const stripControllers = {};
+
+    function scrollStrip(trackId, delta) {
+      const ctrl = stripControllers[trackId];
+      if (!ctrl) return;
+      const track = ctrl.track;
+      const halfWidth = track.scrollWidth / 2;
+      if (halfWidth <= 0) return;
+
+      ctrl.pos = (ctrl.pos + delta + halfWidth) % halfWidth;
+      track.scrollLeft = ctrl.pos;
+    }
+
+    function refreshStripWidths() {
+      Object.values(stripControllers).forEach((state) => {
+        const halfWidth = state.track.scrollWidth / 2;
+        if (state.direction === -1 && halfWidth > 0 && state.pos === 0) {
+          state.pos = halfWidth * 0.65;
+          state.track.scrollLeft = state.pos;
+        }
+      });
+    }
+
+    function initStripInteractions() {
+      document.querySelectorAll('.strip-dot').forEach((dot) => {
+        dot.addEventListener('click', () => {
+          const targetId = dot.dataset.target;
+          const index = parseInt(dot.dataset.index, 10);
+          const ctrl = stripControllers[targetId];
+          if (!ctrl) return;
+          const halfWidth = ctrl.track.scrollWidth / 2;
+          if (halfWidth <= 0) return;
+
+          ctrl.pos = (halfWidth / 5) * index;
+          ctrl.track.scrollLeft = ctrl.pos;
+        });
+      });
+
+      document.querySelectorAll('.infinite-strip').forEach((track) => {
+        const dotsContainer = document.getElementById(track.dataset.dots);
+        const dots = dotsContainer ? dotsContainer.querySelectorAll('.strip-dot') : [];
+        const speed = parseFloat(track.dataset.speed || '0.6');
+        const direction = parseInt(track.dataset.direction || '1', 10);
+
+        const state = {
+          track,
+          speed,
+          direction,
+          pos: 0,
+          paused: false,
+          dragging: false,
+        };
+        stripControllers[track.id] = state;
+
+        track.addEventListener('mouseenter', () => {
+          state.paused = true;
+        });
+        track.addEventListener('mouseleave', () => {
+          state.paused = false;
+          state.dragging = false;
+        });
+        track.addEventListener(
+          'touchstart',
+          () => {
+            state.paused = true;
+          },
+          { passive: true }
+        );
+        track.addEventListener(
+          'touchend',
+          () => {
+            state.pos = track.scrollLeft;
+            setTimeout(() => {
+              state.paused = false;
+            }, 1200);
+          },
+          { passive: true }
+        );
+
+        track.addEventListener('scroll', () => {
+          const halfWidth = track.scrollWidth / 2;
+          if (halfWidth <= 0 || dots.length === 0) return;
+          const normalized = ((track.scrollLeft % halfWidth) + halfWidth) % halfWidth;
+          const activeIndex = Math.min(4, Math.max(0, Math.floor((normalized / halfWidth) * 5)));
+          dots.forEach((d, i) => d.classList.toggle('active', i === activeIndex));
+        });
+
+        let startX = 0;
+        let startScroll = 0;
+
+        track.addEventListener('mousedown', (e) => {
+          state.dragging = true;
+          state.paused = true;
+          track.dataset.dragged = '';
+          startX = e.pageX - track.offsetLeft;
+          startScroll = track.scrollLeft;
+        });
+
+        track.addEventListener('mouseup', () => {
+          state.dragging = false;
+          state.pos = track.scrollLeft;
+          setTimeout(() => {
+            track.dataset.dragged = '';
+          }, 80);
+        });
+
+        track.addEventListener('mousemove', (e) => {
+          if (!state.dragging) return;
+          e.preventDefault();
+          const x = e.pageX - track.offsetLeft;
+          const walk = (x - startX) * 1.4;
+          if (Math.abs(x - startX) > 5) {
+            track.dataset.dragged = 'true';
+          }
+          const halfWidth = track.scrollWidth / 2;
+          if (halfWidth > 0) {
+            const wrapped = (((startScroll - walk) % halfWidth) + halfWidth) % halfWidth;
+            track.scrollLeft = wrapped;
+            state.pos = wrapped;
+          }
+        });
+      });
+
+      function animateInfiniteStrips() {
+        const lightboxClosed = document.getElementById('lightboxModal').classList.contains('hidden');
+
+        if (getCurrentRoute() === 'pr' && lightboxClosed) {
+          Object.values(stripControllers).forEach((state) => {
+            if (state.paused || state.dragging) return;
+            const halfWidth = state.track.scrollWidth / 2;
+            if (halfWidth <= 0) return;
+
+            state.pos += state.speed * state.direction;
+            if (state.pos >= halfWidth) {
+              state.pos -= halfWidth;
+            } else if (state.pos < 0) {
+              state.pos += halfWidth;
+            }
+            state.track.scrollLeft = state.pos;
+          });
+        }
+
+        requestAnimationFrame(animateInfiniteStrips);
+      }
+
+      requestAnimationFrame(animateInfiniteStrips);
+    }
+
+    // =========================================================
+    // 6. URL HASH / STATE ROUTER (#home AND #pr)
+    // =========================================================
+    let activeRoute = 'home';
+
+    function getCurrentRoute() {
+      return activeRoute;
+    }
+
+    function applyRoute(route, updateHash = true) {
+      const normalized = route === 'pr' ? 'pr' : 'home';
+      activeRoute = normalized;
+
+      const homeView = document.getElementById('homeView');
+      const prView = document.getElementById('prView');
+
+      if (normalized === 'pr') {
+        homeView.classList.add('is-hidden');
+        prView.classList.remove('is-hidden');
+        document.body.classList.remove('home-mode');
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        requestAnimationFrame(refreshStripWidths);
+      } else {
+        prView.classList.add('is-hidden');
+        homeView.classList.remove('is-hidden');
+        document.body.classList.add('home-mode');
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        requestAnimationFrame(() => {
+          calculateHomeDimensions();
+          renderHomeFrame(performance.now());
+        });
+      }
+
+      document.querySelectorAll('.route-switch-btn').forEach((btn) => {
+        const isCurrent = btn.dataset.routeNav === normalized;
+        btn.classList.toggle('bg-white', isCurrent);
+        btn.classList.toggle('text-slateNavy', isCurrent);
+        btn.classList.toggle('text-silverMist', !isCurrent);
+      });
+
+      if (updateHash) {
+        const targetHash = `#${normalized}`;
+        if (window.location.hash !== targetHash) {
+          try {
+            window.history.pushState({ route: normalized }, '', targetHash);
+          } catch (_) {
+            window.location.hash = targetHash;
+          }
+        }
+      }
+    }
+
+    function navigateToRoute(route) {
+      closeDrawer();
+      applyRoute(route, true);
+    }
+
+    function jumpToPrSection(sectionId) {
+      closeDrawer();
+      applyRoute('pr', true);
+      requestAnimationFrame(() => {
+        const el = document.getElementById(sectionId);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    }
+
+    window.addEventListener('hashchange', () => {
+      const hashRoute = window.location.hash.replace(/^#/, '').toLowerCase();
+      applyRoute(hashRoute === 'pr' ? 'pr' : 'home', false);
+    });
+
+    window.addEventListener('popstate', (e) => {
+      const stateRoute = e.state && e.state.route;
+      const hashRoute = window.location.hash.replace(/^#/, '').toLowerCase();
+      applyRoute(stateRoute || (hashRoute === 'pr' ? 'pr' : 'home'), false);
+    });
+
+    // =========================================================
+    // 7. LIGHTBOX, DRAWER & MODALS
+    // =========================================================
+    function buildLightboxGallery() {
+      lightboxGallery = PORTFOLIO_ITEMS.map((item) => ({
+        url: item.url,
+        title: item.title,
+        subtitle: item.credit,
+      }));
+    }
+
+    function updateLightboxUI() {
+      const item = lightboxGallery[currentLightboxIdx];
+      if (!item) return;
+      const imgEl = document.getElementById('lightboxImg');
+      imgEl.dataset.fallbackApplied = '';
+      imgEl.dataset.fallback = item.title;
+      imgEl.src = item.url;
+      document.getElementById('lightboxTitle').textContent = item.title;
+      document.getElementById('lightboxSubtitle').textContent = item.subtitle;
+      document.getElementById('lightboxCounter').textContent = `${String(currentLightboxIdx + 1).padStart(2, '0')} / ${String(
+        lightboxGallery.length
+      ).padStart(2, '0')}`;
+    }
+
+    function openLightboxAtPortfolio(index) {
+      buildLightboxGallery();
+      currentLightboxIdx = index;
+      updateLightboxUI();
+      const modal = document.getElementById('lightboxModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function openLightboxByUrl(url, title, subtitle) {
+      buildLightboxGallery();
+      const existingIdx = lightboxGallery.findIndex((i) => i.url === url);
+      if (existingIdx !== -1) {
+        currentLightboxIdx = existingIdx;
+      } else {
+        lightboxGallery.unshift({ url, title, subtitle });
+        currentLightboxIdx = 0;
+      }
+      updateLightboxUI();
+      const modal = document.getElementById('lightboxModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeLightbox() {
+      const modal = document.getElementById('lightboxModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.body.style.overflow = getCurrentRoute() === 'home' ? 'hidden' : '';
+    }
+
+    function openDrawer() {
+      const drawer = document.getElementById('navDrawer');
+      const backdrop = document.getElementById('drawerBackdrop');
+      backdrop.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        backdrop.classList.remove('opacity-0');
+        drawer.classList.remove('translate-x-full');
+      });
+    }
+
+    function closeDrawer() {
+      const drawer = document.getElementById('navDrawer');
+      const backdrop = document.getElementById('drawerBackdrop');
+      backdrop.classList.add('opacity-0');
+      drawer.classList.add('translate-x-full');
+      setTimeout(() => {
+        backdrop.classList.add('hidden');
+      }, 300);
+    }
+
+    function openPressArticleModal() {
+      const modal = document.getElementById('pressModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePressArticleModal() {
+      const modal = document.getElementById('pressModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function openInquiryModal() {
+      closeDrawer();
+      const modal = document.getElementById('inquiryModal');
+      document.getElementById('inquiryForm').classList.remove('hidden');
+      document.getElementById('inquirySuccessMsg').classList.add('hidden');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeInquiryModal() {
+      const modal = document.getElementById('inquiryModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderSourcingSlide(0, false);
+      startSourcingAutoPlay();
+      renderPortfolioGrid();
+      renderLookbookStrip();
+      renderPortraitStrip('publicistsTrack', PUBLICISTS_LIST);
+      renderPortraitStrip('clientsTrack', CLIENTS_LIST);
+      initStripInteractions();
+
+      const initialHash = window.location.hash.replace(/^#/, '').toLowerCase();
+      applyRoute(initialHash === 'pr' ? 'pr' : 'home', true);
+
+      document.querySelectorAll('[data-route-nav]').forEach((btn) => {
+        btn.addEventListener('click', () => navigateToRoute(btn.dataset.routeNav));
+      });
+
+      document.querySelectorAll('[data-pr-jump]').forEach((btn) => {
+        btn.addEventListener('click', () => jumpToPrSection(btn.dataset.prJump));
+      });
+
+      const sourcingSection = document.getElementById('celebrity-sourcing');
+      if (sourcingSection) {
+        sourcingSection.addEventListener('mouseenter', () => {
+          isSourcingPaused = true;
+        });
+        sourcingSection.addEventListener('mouseleave', () => {
+          isSourcingPaused = false;
+        });
+      }
+
+      document.querySelectorAll('.sourcing-dot').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const slideIdx = parseInt(btn.dataset.slide, 10);
+          renderSourcingSlide(slideIdx, true);
+          startSourcingAutoPlay();
+        });
+      });
+
+      document.getElementById('menuOpenBtn').addEventListener('click', openDrawer);
+      document.getElementById('menuCloseBtn').addEventListener('click', closeDrawer);
+      document.getElementById('drawerBackdrop').addEventListener('click', closeDrawer);
+
+      document.getElementById('lightboxCloseBtn').addEventListener('click', closeLightbox);
+      document.getElementById('lightboxPrevBtn').addEventListener('click', () => {
+        currentLightboxIdx = (currentLightboxIdx - 1 + lightboxGallery.length) % lightboxGallery.length;
+        updateLightboxUI();
+      });
+      document.getElementById('lightboxNextBtn').addEventListener('click', () => {
+        currentLightboxIdx = (currentLightboxIdx + 1) % lightboxGallery.length;
+        updateLightboxUI();
+      });
+      document.getElementById('lightboxModal').addEventListener('click', (e) => {
+        if (e.target.id === 'lightboxModal') closeLightbox();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeLightbox();
+          closeDrawer();
+          closePressArticleModal();
+          closeInquiryModal();
+        } else if (!document.getElementById('lightboxModal').classList.contains('hidden')) {
+          if (e.key === 'ArrowRight') {
+            currentLightboxIdx = (currentLightboxIdx + 1) % lightboxGallery.length;
+            updateLightboxUI();
+          } else if (e.key === 'ArrowLeft') {
+            currentLightboxIdx = (currentLightboxIdx - 1 + lightboxGallery.length) % lightboxGallery.length;
+            updateLightboxUI();
+          }
+        }
+      });
+
+      document.getElementById('openInquiryBtn').addEventListener('click', openInquiryModal);
+      document.getElementById('drawerInquiryBtn').addEventListener('click', openInquiryModal);
+      document.getElementById('closeInquiryBtn').addEventListener('click', closeInquiryModal);
+      document.getElementById('inquiryForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        document.getElementById('inquiryForm').classList.add('hidden');
+        document.getElementById('inquirySuccessMsg').classList.remove('hidden');
+      });
+    });
+  </script>
 </body>
 </html>
